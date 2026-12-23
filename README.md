@@ -22,7 +22,7 @@ Gona (from the Hausa word for farm) is a local-first season planner for Nigerian
 | **Crop recommendations** (`/recommendations/`) | Deterministic ranking of every quarter-plot allocation: profitable and affordable first, then affordable losses, then smallest cash gap. Opens any row in the planner. |
 | **My farms** (`/farms/`) | Create, edit, delete and switch named farm profiles; copy the current plan into a new farm. Drafts stay in memory per profile until saved. |
 | **Crop map** (`/map/`) | Compare 2024 wet-season yields and production costs for 36 states and the FCT from NAERLS, with two-state bars, cost history and a launch link into the planner. |
-| **Market history** (`/markets/`) | Explore June-to-October wholesale price changes for white maize and white cowpea across 16 markets from FEWS NET, then replay a chosen market and year in the planner. |
+| **Market intelligence** (`/markets/`) | Compare June-to-October wholesale price moves for white maize and white cowpea across 16 markets in any year from FEWS NET, with market summaries and one-click replays into the planner. Replay 2023–24 NAERLS state cost shocks for paddy rice and soya beans. Clearly flags missing matched paddy and soya price series. |
 
 ![Season planner](docs/screenshots/planner.png)
 
@@ -101,6 +101,7 @@ src/
   app/            Next.js routes, shared shell, workspace hook, styles
   components/ui/  shadcn/ui primitives
   model.ts        crops, markets, state yields, cost pairs, compare engine
+  market.ts       market comparison, summaries and cost-shock helpers
   season.ts       inputs, validation, itemised expenses, restore/launch helpers
   farms.ts        farm workspace persistence and conflict-safe saves
   recommend.ts    deterministic allocation ranking

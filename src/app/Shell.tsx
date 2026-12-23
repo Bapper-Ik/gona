@@ -21,7 +21,7 @@ const pages = [
   {href:'/planner/', title:'Season planner', icon:SlidersHorizontal},
   {href:'/recommendations/', title:'Recommendations', icon:Trophy},
   {href:'/map/', title:'Crop map', icon:Map},
-  {href:'/markets/', title:'Market history', icon:ChartNoAxesCombined}
+  {href:'/markets/', title:'Market intelligence', icon:ChartNoAxesCombined}
 ]
 
 export function Shell({children}:{children:ReactNode}) {

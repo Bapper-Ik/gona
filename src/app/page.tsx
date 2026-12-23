@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, ChartNoAxesCombined, Map, Pencil, ReceiptText, Scan, ShieldCheck, Wallet } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { compare, cropNames, markets, type Crop } from '../model'
+import { compare, cropNames, type Crop } from '../model'
 import { validationError } from '../season'
 import { useSeason } from './Shell'
 
@@ -113,7 +113,7 @@ export default function Overview() {
       </Card>
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/map/" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent"><Map className="text-primary"/><div className="flex-1"><b>Crop map</b><p className="text-xs">Compare 2024 yields across 36 states and the FCT.</p></div><ArrowRight className="size-4"/></Link>
-        <Link href="/markets/" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent"><ChartNoAxesCombined className="text-primary"/><div className="flex-1"><b>Market history</b><p className="text-xs">Explore maize and cowpea prices at {Object.keys(markets).length} markets.</p></div><ArrowRight className="size-4"/></Link>
+        <Link href="/markets/" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent"><ChartNoAxesCombined className="text-primary"/><div className="flex-1"><b>Market intelligence</b><p className="text-xs">Compare maize and cowpea price moves, plus rice and soya cost shocks.</p></div><ArrowRight className="size-4"/></Link>
       </div>
     </div>
   </>

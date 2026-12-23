@@ -4,7 +4,7 @@ Amplify Gen 3 serves the Next.js static export from `out/`. The App Router layou
 
 Form inputs are hectares, cash and protected reserve in naira, and crop-specific costs per hectare, saleable kilograms per hectare, gross bag quote, weighed kg per bag and selling deductions per kg. Keep base and stressed outputs separate. Enumerate quarter-land splits, not prescribed acreage. See [cash conventions](../research/07-economic-modelling.md). Round display currency to naira; round break-even offers up. Treat unknowns as invalid, not zero.
 
-The browser carries derived price ratios and state references, not survey files. Giwa tests use `research/giwa.csv`. Additional markets and state yields are compiled by `research/regional.py`; audited cost pairs are transcribed in `src/model.ts`. See [regional provenance](../research/11-rice-and-soya-nigeria.md). State selection never overwrites inputs. Four quarter-plot units across one to four selected crops yield 1, 5, 15 or 35 allocations. Saved records without crop selection retain maize and cowpea.
+The browser carries derived price ratios and state references, not survey files. Giwa tests use `research/giwa.csv`. Additional markets and state yields are compiled by `research/regional.py`; audited cost pairs are transcribed in `src/model.ts`. `src/market.ts` derives cross-market comparisons, summaries and cost-shock rows so replay buttons and charts share one source. See [regional provenance](../research/11-rice-and-soya-nigeria.md). State selection never overwrites inputs. Four quarter-plot units across one to four selected crops yield 1, 5, 15 or 35 allocations. Saved records without crop selection retain maize and cowpea.
 
 ## Build record · 23 December 2026
 
