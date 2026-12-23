@@ -1,0 +1,25 @@
+# ATN pilot architecture
+
+Amplify Gen 3 serves the Next.js static export from `out/`. The App Router layout shares a React context across the overview (`/`), `/farms/`, `/map/`, `/markets/` and `/planner/`. The TypeScript calculation module runs locally. `atn:farms:v1` stores the active ID, named profiles and a personal plan imported from `atn:season:v1` on first use. Drafts are keyed by profile ID in memory. Farm location is separate from the planner's state reference. Saving a plan or profile writes to this browser only; anyone using that browser profile can access it.
+
+Form inputs are hectares, cash and protected reserve in naira, and crop-specific costs per hectare, saleable kilograms per hectare, gross bag quote, weighed kg per bag and selling deductions per kg. Keep base and stressed outputs separate. Enumerate quarter-land splits, not prescribed acreage. See [cash conventions](../research/07-economic-modelling.md). Round display currency to naira; round break-even offers up. Treat unknowns as invalid, not zero.
+
+The browser carries derived price ratios and state references, not survey files. Giwa tests use `research/giwa.csv`. Additional markets and state yields are compiled by `research/regional.py`; audited cost pairs are transcribed in `src/model.ts`. See [regional provenance](../research/11-rice-and-soya-nigeria.md). State selection never overwrites inputs. Four quarter-plot units across one to four selected crops yield 1, 5, 15 or 35 allocations. Saved records without crop selection retain maize and cowpea.
+
+## Build record · 23 December 2026
+
+Used the installed `aws-amplify` v3 skill and its Gen 3 getting-started, core-app, troubleshooting and deployment references. Verified installation via `aws agent-toolkit list-installed-skills --query "skills[?name=='aws-amplify']"`. Relevant output (home directory abbreviated):
+
+```json
+{
+  "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+  "name": "aws-amplify",
+  "path": "~/.agents/skills/aws-amplify/SKILL.md"
+}
+```
+
+Checked `aws amplifygen3 app list` and `app get --app atn-season-planner` before `aws amplifygen3 create --name atn-season-planner --yes`. The app runs Next.js static export (`output: 'export'`, `trailingSlash: true`) to `out/`; `amplify.jsonc` uses `npm ci`, `npm run build` and `output_directory: out`. The app-level build setting was aligned to `out` with `aws amplifygen3 app edit --output-dir out`. The first deployment hit EMFILE. Direct Lucide imports and bounded Rollup concurrency reduced transformed modules from 1,649 to 19. Local build passed with 128 file descriptors.
+
+Subsequent `aws amplifygen3 deploy --prebuilt out` runs succeeded. The current active preview deployment is `buc3twxtnm` (created 23 Dec 2026 13:35 +01:00, status `SUCCEEDED`) in `eu-north-1`, serving [https://preview-5vm5--atn-season-planner.amplify.app](https://preview-5vm5--atn-season-planner.amplify.app). `/`, `/planner/`, `/recommendations/`, `/farms/`, `/map/` and `/markets/` returned HTTP 200. In-browser check: a ₦100,000 protected reserve raised the default stress gap from ₦120,000 to ₦220,000.
+
+The app runs on the Amplify Basic plan. AWS's pricing page checked on 23 Dec 2026 lists Basic at $0/month with 25 apps, 2 environments per app, 5 vCPU-hours compute (shared with builds), 400 GB-hours memory, 100 GB data transfer and 1M CDN requests; Basic resources pause at allowance instead of billing overages. ATN has no backend, database, auth or server rendering. Agent Toolkit installation and build evidence: [Agent Toolkit proof](../submission/agent-toolkit-proof.md).

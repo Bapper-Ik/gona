@@ -1,0 +1,35 @@
+{
+  "name": "atn-season-planner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "test": "node --test",
+    "typecheck": "next typegen && tsc --noEmit",
+    "build": "next build",
+    "preview": "python3 -m http.server 4173 --directory out"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.546.0",
+    "next": "16.5.3",
+    "postcss": "^8.5.35",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9"
+  },
+  "description": "ATN is a local-first season planner that helps Nigerian growers test cash shortfalls and break-even offers for maize, cowpea, paddy rice and soya beans.",
+  "license": "MIT"
+}

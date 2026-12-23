@@ -1,0 +1,63 @@
+@import "tailwindcss" source("../");
+@import "tw-animate-css";
+
+@theme {
+  --font-sans: "Manrope Variable", sans-serif;
+  --color-background: #f5f6f0;
+  --color-foreground: #183d32;
+  --color-card: white;
+  --color-card-foreground: #183d32;
+  --color-primary: #186348;
+  --color-primary-foreground: white;
+  --color-secondary: #e8f1e6;
+  --color-secondary-foreground: #174d36;
+  --color-accent: #eff5ed;
+  --color-accent-foreground: #174d36;
+  --color-muted: #f0f3eb;
+  --color-muted-foreground: #596d60;
+  --color-destructive: #ae4527;
+  --color-border: #dfe5dc;
+  --color-input: #d5dfd6;
+  --color-ring: #669d79;
+  --color-forest: #123f34;
+  --color-gold: #e9ae3a;
+  --color-lime-leaf: #d7eb98;
+}
+
+@layer base {
+  * { @apply border-border outline-ring; }
+  body { @apply bg-background text-foreground font-sans tabular-nums; }
+  h1 { @apply text-3xl sm:text-4xl font-extrabold tracking-tight; }
+  h2 { @apply flex items-center gap-2 text-lg font-bold tracking-tight; }
+  h2 svg { @apply size-5 text-primary; }
+  h3 { @apply mt-4 mb-2 font-bold; }
+  p { @apply mt-1 text-sm leading-relaxed text-muted-foreground; }
+  p a { @apply text-primary underline underline-offset-2; }
+  label { @apply min-w-0 text-xs font-semibold text-muted-foreground; }
+  select { @apply max-w-full rounded-lg border border-input bg-white p-2.5 text-xs font-bold text-foreground; }
+  label select { @apply mt-1.5 block w-full; }
+  button:enabled, select, summary, input:is([type=checkbox],[type=range]) { @apply cursor-pointer; }
+  input { @apply accent-primary; }
+  input[type=number] { appearance: textfield; }
+  input::-webkit-inner-spin-button { appearance: none; }
+}
+
+@utility heading {
+  @apply flex flex-wrap items-center justify-between gap-3 my-5 md:mt-8 md:mb-6;
+}
+@utility hint { @apply mt-3 text-xs leading-relaxed font-medium; }
+@utility panel { @apply gap-0 rounded-2xl p-4 xl:p-6 print:break-inside-avoid print:p-2 print:shadow-none; }
+@utility crop-dot {
+  @apply before:mr-2 before:inline-block before:size-2.5 before:rounded-xs before:bg-[var(--crop)];
+}
+@utility maize { --crop: var(--color-gold); }
+@utility cowpea { --crop: #468a63; }
+@utility rice { --crop: #5486bd; }
+@utility soya { --crop: #a06491; }
+
+@media print {
+  body { print-color-adjust: exact; }
+  [data-slot=table-container] { overflow: visible; }
+  tr { break-inside: avoid; }
+  tr[data-state=selected] td:first-child::before { content: 'Selected '; }
+}
