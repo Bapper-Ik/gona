@@ -14,4 +14,7 @@
 
 **Scope lock:** one season, known costs paid before sale, no loan scheduling, no default live quotes, no accounts, no prediction or automated agronomic recommendation. No change to this deadline for additional features. After release, prepare the competition article, video, GitHub licence and submission separately.
 
+<a id="change-note--season-assistant"></a>
+**Change note — season assistant (23 Dec 2026):** An optional assistant page and server route were added at the user's request, after the core planner, map and market intelligence were live. It does not relax the scope lock: it requires no account, stores no chat or plan on a server, uses no live prices, and explains only the user's current plan and verified compiled data. Paid Amazon Bedrock generation is wrapped in strict grounding instructions, a numeric grounding check against the same calculation snapshot, input/output caps, in-memory rate limits and a deterministic local fallback; it refuses price/yield forecasts, loan schedules and agronomic prescriptions. The one-season cash-budget model, no-default-live-quotes rule and no-prediction/no-agronomic-advice boundaries remain unchanged.
+
 **Pilot success:** four of five growers correctly explain both break-even and a funding gap, three reconstructed budgets within 5%, no one mistakes a scenario for a guarantee. These are proposed gates, not observed results.

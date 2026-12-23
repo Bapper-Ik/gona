@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChartNoAxesCombined, CircleHelp, LandPlot, LayoutDashboard, Map, Menu, Printer, SlidersHorizontal, Sprout, Trophy, X } from 'lucide-react'
+import { ChartNoAxesCombined, CircleHelp, LandPlot, LayoutDashboard, Map, Menu, Printer, SlidersHorizontal, Sparkles, Sprout, Trophy, X } from 'lucide-react'
 import { validationError } from '../season'
 import { useFarms } from './useFarms'
 
@@ -21,7 +21,8 @@ const pages = [
   {href:'/planner/', title:'Season planner', icon:SlidersHorizontal},
   {href:'/recommendations/', title:'Recommendations', icon:Trophy},
   {href:'/map/', title:'Crop map', icon:Map},
-  {href:'/markets/', title:'Market intelligence', icon:ChartNoAxesCombined}
+  {href:'/markets/', title:'Market intelligence', icon:ChartNoAxesCombined},
+  {href:'/assistant/', title:'Season assistant', icon:Sparkles}
 ]
 
 export function Shell({children}:{children:ReactNode}) {
@@ -95,6 +96,8 @@ export function Shell({children}:{children:ReactNode}) {
       <p>Cost replays apply 2023–24 changes in state production costs per hectare to rice and soya beans only. Prices and quantity stay fixed. Source: <a href="https://naerls.gov.ng/wp-content/uploads/2025/04/Agricultural-Performance-Survey-of-2024-Wet-Season-in-Nigeria.pdf">NAERLS 2024, chapter 10</a>.</p>
       <p>Price replays apply June-to-October changes in local wholesale prices to white maize and white cowpea net offers only. Rice and soya offers stay fixed because we lack verified comparable prices. The replay location can differ from your state reference.</p>
       <p>Source: FEWS NET, Giwa monthly <a href="https://fdw.fews.net/api/marketprice/?dataseries=15069&format=json">maize</a> and <a href="https://fdw.fews.net/api/marketprice/?dataseries=15067&format=json">cowpea</a>; other markets use monthly means calculated from <a href="https://data.humdata.org/dataset/fewsnet_staple_food_price_data_for_nigeria_weekly_282">weekly Nigerian prices (CC BY)</a>.</p>
+      <h3>Season assistant</h3>
+      <p>The assistant explains the numbers already in your plan using the same calculator and compiled historical data. It cannot see live prices and does not forecast prices or yields, schedule loans or give agronomic prescriptions. When you ask, your question, up to six recent messages and your current plan snapshot are sent to Amazon Bedrock; chat stays in this tab and is not saved. The public endpoint is rate-limited and capped at 300 output tokens. If Bedrock is unavailable, a local guide answers in your browser from the same plan snapshot.</p>
       <p>My farms keeps a separate plan for each profile in this browser. Save in the planner before reloading. Switching farms keeps unsaved edits until reload. Reset discards a farm’s edits or restores the personal example.</p>
     </dialog>
   </SeasonContext.Provider>

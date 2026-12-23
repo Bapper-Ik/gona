@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, ChartNoAxesCombined, Map, Pencil, ReceiptText, Scan, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, ChartNoAxesCombined, Map, Pencil, ReceiptText, Scan, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { compare, cropNames, type Crop } from '../model'
@@ -110,6 +110,14 @@ export default function Overview() {
             'Try reducing the planted area or revising costs before committing cash.'}</p>
         </div>
         <Button asChild variant="outline"><Link href={best?'/planner/#results':'/planner/'} onClick={()=>{if(best) setPlan({...plan,selected:plans.indexOf(best)})}}>{best?'Review split':'Adjust plan'} <ArrowRight/></Link></Button>
+      </Card>
+      <Card className="panel flex-row flex-wrap items-center gap-4">
+        <Sparkles className="size-10 rounded-xl bg-secondary p-2 text-primary"/>
+        <div className="min-w-48 flex-1">
+          <h2>Season assistant</h2>
+          <p className="text-xs">Ask what covers your costs, why a split fits or what the stress scenario does. Answers explain your plan; no forecasts or live quotes.</p>
+        </div>
+        <Button asChild variant="outline"><Link href="/assistant/">Open assistant <ArrowRight/></Link></Button>
       </Card>
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/map/" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent"><Map className="text-primary"/><div className="flex-1"><b>Crop map</b><p className="text-xs">Compare 2024 yields across 36 states and the FCT.</p></div><ArrowRight className="size-4"/></Link>
