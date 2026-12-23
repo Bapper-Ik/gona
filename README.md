@@ -30,6 +30,8 @@ Gona (from the Hausa word for farm) is a local-first season planner for Nigerian
 
 ![Nigeria crop map](docs/screenshots/map.png)
 
+![Market intelligence](docs/screenshots/markets.png)
+
 ## How the calculation works
 
 All arithmetic runs in the browser and is deterministic.

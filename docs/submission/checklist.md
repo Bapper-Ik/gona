@@ -46,7 +46,7 @@ Audited: **23 December 2026** against the [official terms](https://builder.aws.c
 
 ## Optional improvements before submission
 
-- [x] **Production environment + push deploys:** Amplify production tracks `main` on `github.com/Bapper-Ik/gona`, deploy-on-push enabled; pushing commit `3559558` auto-built deployment `1a77dsyt0b` (`SUCCEEDED`) live at <https://atn-season-planner.amplify.app> (branded Gona). All six routes return HTTP 200. Preview remains available at <https://preview-5vm5--atn-season-planner.amplify.app>.
+- [x] **Production environment + push deploys:** Amplify production tracks `main` on `github.com/Bapper-Ik/gona`, deploy-on-push enabled; pushes through the market intelligence release (`f9b98b4`) auto-built successful production deployments including `xnmpapqia0` at <https://atn-season-planner.amplify.app> (branded Gona). All six routes return HTTP 200. Preview remains available at <https://preview-5vm5--atn-season-planner.amplify.app>.
 - [ ] **Video and article URLs:** update README, `docs/submission/builder-center-article.md` and the Builder Center submission.
 - [ ] **Field validation:** pilot script is in [`docs/research/02-problem-validation.md`](../research/02-problem-validation.md); no farmer interviews have been completed, so do not claim measured income gains.
 - [ ] **Final check:** `npm ci`, `npm test`, `npm run typecheck`, `npm run build`; verify every public link in an incognito window.
