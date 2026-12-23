@@ -47,9 +47,10 @@ The skill's Gen 3 references drove the app setup, build troubleshooting and depl
 
 | Check | Result |
 |---|---|
-| `aws amplifygen3 app list` | One app: `atn-season-planner`, ARN `arn:aws:amplifygen3:eu-north-1:847169883901:app/atn-season-planner`, created 2026-12-23T11:21:16+01:00 |
-| `aws amplifygen3 app get --app atn-season-planner` | `InstallCommand: npm ci`, `BuildCommand: npm run build`, `OutputDirectory: out`, firewall secured by default, environments `preview` and `production` |
-| Latest active deployments (`aws amplifygen3 deployment list --app atn-season-planner`) | Production: `ilcf58emx3`, status `SUCCEEDED`, active `true`, created 2026-12-23T15:47:11+01:00, **https://atn-season-planner.amplify.app**. Preview: `buc3twxtnm`, status `SUCCEEDED`, active `true`, created 2026-12-23T13:35:55+01:00, https://preview-5vm5--atn-season-planner.amplify.app |
+| `aws amplifygen3 app list` | One app: `atn-season-planner` (cloud resource name retained after the product was renamed Gona), ARN `arn:aws:amplifygen3:eu-north-1:847169883901:app/atn-season-planner`, created 2026-12-23T11:21:16+01:00 |
+| `aws amplifygen3 app get --app atn-season-planner` | `Repository: https://github.com/Bapper-Ik/gona`, `Branch: main`, `InstallCommand: npm ci`, `BuildCommand: npm run build`, `OutputDirectory: out`, firewall secured by default, environments `preview` and `production` |
+| Deploy-on-push evidence (`aws amplifygen3 deployment list --app atn-season-planner`) | Production: deployment `1a77dsyt0b`, source `GitSource` commit `3559558` (`Rename product to Gona and migrate browser storage keys`), status `SUCCEEDED`, created 2026-12-23T15:57:24+01:00, **https://atn-season-planner.amplify.app**. Preview: `buc3twxtnm`, status `SUCCEEDED`, active `true`, created 2026-12-23T13:35:55+01:00, https://preview-5vm5--atn-season-planner.amplify.app |
+| Deploy-on-push check | `env get --env production` shows `SourceConfig.GitSource.BranchMatchPatterns: ["main"]`, `DeploymentTriggerEvents: ["PUSH"]`; pushing to `main` produced deployment `1a77dsyt0b` |
 | Live routes checked | `/`, `/planner/`, `/recommendations/`, `/farms/`, `/map/`, `/markets/` all returned HTTP 200 on production |
 | `amplify.jsonc` in repository | `deploy.install: npm ci`, `deploy.build: npm run build`, `deploy.output_directory: out` |
 | Source code | [github.com/Bapper-Ik/gona](https://github.com/Bapper-Ik/gona) |
