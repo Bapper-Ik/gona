@@ -14,7 +14,7 @@
 1. Use a clean browser window or clear `localStorage` for the preview origin so the example plan is pristine.
 2. Close notifications, email, chat and unrelated tabs. Hide bookmarks bar if it shows third-party sites.
 3. Set screen/window to 1280×720 or 1920×1080. Test microphone levels.
-4. Open the live app: <https://preview-5vm5--atn-season-planner.amplify.app>.
+4. Open the live app: <https://atn-season-planner.amplify.app>.
 5. Rehearse once. The spoken script below is about 360–410 words; at a calm pace it fits in 2:35 with screen actions.
 
 ## Recording script
@@ -39,7 +39,7 @@
 
 ATN — Agricultural Intelligence Network is a local-first season planner for Nigerian growers comparing white maize, white cowpea, paddy rice and soya beans. This video was made for the AWS Amplify your Ideas Competition.
 
-Live app: https://preview-5vm5--atn-season-planner.amplify.app
+Live app: https://atn-season-planner.amplify.app
 Code: https://github.com/Bapper-Ik/atn-season-planner
 Agent Toolkit proof: https://github.com/Bapper-Ik/atn-season-planner/blob/main/docs/submission/agent-toolkit-proof.md
 Category: #commercial-potential

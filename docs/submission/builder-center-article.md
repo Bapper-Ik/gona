@@ -4,7 +4,7 @@
 
 **Designated category:** `#commercial-potential`
 
-**Live application:** [https://preview-5vm5--atn-season-planner.amplify.app](https://preview-5vm5--atn-season-planner.amplify.app)  
+**Live application:** [https://atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)  
 **Code repository:** [https://github.com/Bapper-Ik/atn-season-planner](https://github.com/Bapper-Ik/atn-season-planner)  
 **Demo video:** [DEMO_VIDEO_URL]
 
@@ -52,7 +52,7 @@ ATN runs on the **AWS Amplify Basic plan at $0/month** as of 23 December 2026. A
 
 ## Links
 
-- **Live app:** [https://preview-5vm5--atn-season-planner.amplify.app](https://preview-5vm5--atn-season-planner.amplify.app)
+- **Live app:** [https://atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)
 - **GitHub repo:** [https://github.com/Bapper-Ik/atn-season-planner](https://github.com/Bapper-Ik/atn-season-planner)
 - **Demo video:** [DEMO_VIDEO_URL]
 - **Agent Toolkit proof:** [https://github.com/Bapper-Ik/atn-season-planner/blob/main/docs/submission/agent-toolkit-proof.md](https://github.com/Bapper-Ik/atn-season-planner/blob/main/docs/submission/agent-toolkit-proof.md)

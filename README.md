@@ -4,7 +4,7 @@
 
 ATN is a local-first season planner for Nigerian growers, extension workers and farm advisers comparing **white maize, white cowpea, paddy rice and soya beans**. It turns farm-size, cash and per-hectare costs into break-even bag offers, land-allocation comparisons and a two-budget cash stress test. No account, backend or live price API is required.
 
-**Live app:** [preview-5vm5--atn-season-planner.amplify.app](https://preview-5vm5--atn-season-planner.amplify.app)  
+**Live app:** [atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)  
 **Code:** [github.com/Bapper-Ik/atn-season-planner](https://github.com/Bapper-Ik/atn-season-planner)  
 **Category:** `#commercial-potential` (AWS Amplify your Ideas Competition)  
 **License:** [MIT](LICENSE)
