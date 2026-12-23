@@ -45,8 +45,8 @@ export function Shell({children}:{children:ReactNode}) {
   },[router])
 
   const navigation = <nav aria-label="Workspace" className="flex h-full flex-col overflow-y-auto bg-forest px-4 py-6 text-white">
-    <Link href="/" onClick={()=>menu.current?.close()} className="flex items-center gap-3 px-2 text-2xl font-extrabold tracking-tight"><Sprout className="size-10 rounded-xl bg-lime-leaf p-2 text-forest"/> ATN</Link>
-    <p className="mx-2 mt-3 text-xs text-emerald-100/80">Agricultural Intelligence Network</p>
+    <Link href="/" onClick={()=>menu.current?.close()} className="flex items-center gap-3 px-2 text-2xl font-extrabold tracking-tight"><Sprout className="size-10 rounded-xl bg-lime-leaf p-2 text-forest"/> Gona</Link>
+    <p className="mx-2 mt-3 text-xs text-emerald-100/80">Season planner for growers</p>
     <div className="mt-10 mb-3 px-3 text-[10px] font-bold tracking-[.2em] text-emerald-100/65">WORKSPACE</div>
     {pages.map(({href,title,icon:Icon})=><Link key={href} href={href} onClick={()=>menu.current?.close()}
       aria-current={current?.href===href?'page':undefined}
@@ -67,7 +67,7 @@ export function Shell({children}:{children:ReactNode}) {
     <div className="lg:pl-56 print:pl-0">
     <header className="border-b bg-card print:hidden"><div className="mx-auto flex h-16 max-w-[1280px] items-center gap-2 px-4 sm:px-7">
       <Button variant="ghost" size="icon" aria-label="Open menu" className="lg:hidden" onClick={()=>menu.current?.showModal()}><Menu/></Button>
-      <Link href="/" className="flex items-center gap-1 font-extrabold lg:hidden"><Sprout className="size-5"/> ATN</Link>
+      <Link href="/" className="flex items-center gap-1 font-extrabold lg:hidden"><Sprout className="size-5"/> Gona</Link>
       <span className="hidden text-sm text-muted-foreground lg:block">Workspace</span>
       <span className="text-border">/</span><strong className="text-sm">{current?.title}</strong>
       <div className="ml-auto flex items-center gap-2">
@@ -80,7 +80,7 @@ export function Shell({children}:{children:ReactNode}) {
       {problem && <p role="alert" className="mt-3 rounded-lg bg-amber-100 p-3 text-amber-900">{problem}</p>}
       {unsaved>0 && <p className="mt-3 text-xs print:hidden">{unsaved===1?'One plan has':`${unsaved} plans have`} unsaved changes. Save in the planner before reloading.</p>}
       {children}
-      <footer className="my-7 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground print:hidden">ATN · Nigeria pilot <span>Scenarios are examples, not price forecasts.</span></footer>
+      <footer className="my-7 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground print:hidden">Gona · Nigeria pilot <span>Scenarios are examples, not price forecasts.</span></footer>
     </main>
     </div>
     <dialog ref={help} className="m-auto max-h-[90dvh] w-[94vw] max-w-lg rounded-2xl bg-card p-6 text-foreground shadow-lg backdrop:bg-forest/70">

@@ -9,7 +9,8 @@ export type Farm = {
   plan:Season
 }
 export type Workspace = { farms:Farm[]; current:string; personal:Season }
-export const workspaceKey = 'atn:farms:v1'
+export const workspaceKey = 'gona:farms:v1'
+export const legacyWorkspaceKey = 'atn:farms:v1'
 export const emptyWorkspace:Workspace = {farms:[],current:'',personal:initial}
 
 export function restoreWorkspace(raw:string|null,legacy:string|null):Workspace {

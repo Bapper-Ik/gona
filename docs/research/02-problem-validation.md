@@ -14,7 +14,7 @@ Recruit five growers from at least two networks, including people who keep part 
 2. Rebuild payments in date order: own cash, credit, seed, field work, fertilizer, harvest, sacks, loan deductions. When was cash tightest? Which bill surprised you?
 3. What area did you plant? What was harvested, lost, kept for home or seed, repaid in kind and sold? Ask what a bag weighed **in this transaction**. Record unknowns.
 4. Who quoted the price, on what date, for which grade, and where? Who paid for transport? How much arrived in your hands, and when?
-5. How did you make the decision without this tool? Ask for a demonstration before showing ATN. Who else needs to agree?
+5. How did you make the decision without this tool? Ask for a demonstration before showing Gona. Who else needs to agree?
 6. Show two anonymised plans. Ask: “What price covers the cash costs? Which plan runs out of cash after a cost increase? What would you do differently?” Do not coach. Ask which number they distrust and why.
 
 **Record one row per interview:** anonymous ID · decision date · sale channel · hectares and conversion evidence · crop/grade · cost timeline · sold kg · net receipts · biggest uncertainty · existing method · task accuracy unaided/assisted · time · misunderstood label · changed or unchanged decision and reason.

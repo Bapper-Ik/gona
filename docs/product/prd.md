@@ -1,4 +1,4 @@
-# ATN Season Planner · seven-day release
+# Gona Season Planner · seven-day release
 
 **Build window: 23–29 December 2026, inclusive (WAT).** Release a public, phone-friendly budgeting tool for a Nigerian grower or extension worker comparing white maize, white cowpea, paddy rice and soya beans on separate plots. A first-time visitor must be able to explain how much cash is missing before sale and what offer covers their costs. The [expanded Nigerian research](../research/11-rice-and-soya-nigeria.md) extends the original Giwa experiment; this schedule supersedes its January engineering dates.
 

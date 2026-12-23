@@ -1,5 +1,5 @@
 {
-  "name": "atn-season-planner",
+  "name": "gona",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,6 +30,6 @@
     "@types/react-dom": "^19.3.0",
     "typescript": "5.9"
   },
-  "description": "ATN is a local-first season planner that helps Nigerian growers test cash shortfalls and break-even offers for maize, cowpea, paddy rice and soya beans.",
+  "description": "Gona is a local-first season planner that helps Nigerian growers test cash shortfalls and break-even offers for maize, cowpea, paddy rice and soya beans.",
   "license": "MIT"
 }

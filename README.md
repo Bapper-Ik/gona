@@ -1,17 +1,17 @@
-# ATN — Agricultural Intelligence Network
+# Gona — season planner for Nigerian growers
 
 **Know what your season must earn, and whether your cash survives the shocks, before you commit land and money.**
 
-ATN is a local-first season planner for Nigerian growers, extension workers and farm advisers comparing **white maize, white cowpea, paddy rice and soya beans**. It turns farm-size, cash and per-hectare costs into break-even bag offers, land-allocation comparisons and a two-budget cash stress test. No account, backend or live price API is required.
+Gona (from the Hausa word for farm) is a local-first season planner for Nigerian growers, extension workers and farm advisers comparing **white maize, white cowpea, paddy rice and soya beans**. It turns farm-size, cash and per-hectare costs into break-even bag offers, land-allocation comparisons and a two-budget cash stress test. No account, backend or live price API is required.
 
 **Live app:** [atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)  
-**Code:** [github.com/Bapper-Ik/atn-season-planner](https://github.com/Bapper-Ik/atn-season-planner)  
+**Code:** [github.com/Bapper-Ik/gona](https://github.com/Bapper-Ik/gona)  
 **Category:** `#commercial-potential` (AWS Amplify your Ideas Competition)  
 **License:** [MIT](LICENSE)
 
-> ATN is a decision aid, not a forecast or agronomic prescription. The starter budgets are fictional; replace them with dated local quotes and weighed bag sizes. Field validation with growers is planned, not yet completed. See [problem validation](docs/research/02-problem-validation.md) and [expanded rice and soya research](docs/research/11-rice-and-soya-nigeria.md).
+> Gona is a decision aid, not a forecast or agronomic prescription. The starter budgets are fictional; replace them with dated local quotes and weighed bag sizes. Field validation with growers is planned, not yet completed. See [problem validation](docs/research/02-problem-validation.md) and [expanded rice and soya research](docs/research/11-rice-and-soya-nigeria.md).
 
-![ATN season overview](docs/screenshots/overview.png)
+![Gona season overview](docs/screenshots/overview.png)
 
 ## What it does
 
@@ -50,7 +50,7 @@ A local backtest in Giwa found a four-month seasonal model had mean absolute per
 ## Data and scope
 
 - **Crops:** white maize, white cowpea, paddy rice (unmilled) and soya beans. Milled rice, imported rice and cowpea are not treated as equivalents.
-- **Storage:** browser `localStorage` only, under `atn:farms:v1` and legacy `atn:season:v1`. Named farm profiles, plans, expenses and drafts stay on that browser profile. No analytics, trackers, accounts or server database.
+- **Storage:** browser `localStorage` only, under `gona:farms:v1` and `gona:season:v1`; saves written under the earlier `atn:*` keys are still read as a fallback and rewritten to the `gona:*` keys on the next save. Named farm profiles, plans, expenses and drafts stay on that browser profile. No analytics, trackers, accounts or server database.
 - **Prices and costs:** compiled by `research/regional.py` into `src/regional.json`; audited cost pairs are transcribed in `src/model.ts`. [`docs/research/11-rice-and-soya-nigeria.md`](docs/research/11-rice-and-soya-nigeria.md) records sources, gaps and rejected series.
 - **Boundaries:** GRID3 Nigeria 2022 via geoBoundaries gbOpen, CC BY 4.0. The custom SVG map is for visual comparison, not surveying.
 - **Not included:** loans, default live quotes, prediction, automated agronomic advice, spraying or fertiliser recommendations.
@@ -60,7 +60,7 @@ A local backtest in Giwa found a four-month seasonal model had mean absolute per
 The **AWS Amplify skill** was installed in the AWS Agent Toolkit and used through the build, following its Gen 3 getting-started, core-app, troubleshooting and deployment references. Proof: [`docs/submission/agent-toolkit-proof.md`](docs/submission/agent-toolkit-proof.md) and the [build record](docs/architecture/system-design.md#build-record--23-december-2026).
 
 - **Frontend:** Next.js 16 App Router static export, React 19, TypeScript, Tailwind CSS v4, shadcn/ui (New York), Radix UI, Lucide React and Manrope.
-- **Hosting:** AWS Amplify Gen 3, region `eu-north-1`, app `atn-season-planner`. `amplify.jsonc` runs `npm ci`, `npm run build` and publishes `out/`.
+- **Hosting:** AWS Amplify Gen 3, region `eu-north-1`, cloud app `atn-season-planner` (legacy resource name), production branch `main` connected to GitHub for deploy-on-push at [atn-season-planner.amplify.app](https://atn-season-planner.amplify.app). `amplify.jsonc` runs `npm ci`, `npm run build` and publishes `out/`.
 - **Architecture:** see [system design](docs/architecture/system-design.md).
 
 ## Run locally
@@ -76,7 +76,7 @@ npm run build      # static export in out/
 npm run preview    # serve out/ at http://localhost:4173
 ```
 
-Deploy the static export to AWS Amplify (after `npm run build`):
+Pushing to `main` triggers the connected Amplify production build. To deploy the local static export manually instead (after `npm run build`):
 
 ```sh
 aws amplifygen3 deploy --prebuilt out
@@ -84,10 +84,10 @@ aws amplifygen3 deploy --prebuilt out
 
 ## Cost to run
 
-As of **23 December 2026**, ATN runs on the **AWS Amplify Basic plan at $0/month**:
+As of **23 December 2026**, Gona runs on the **AWS Amplify Basic plan at $0/month**:
 
 - AWS lists Basic at **$0/mo** with up to 25 apps, 2 environments per app, 5 vCPU-hours of compute (shared with builds), 400 GB-hours of memory, 100 GB of data transfer and 1 million CDN requests per month.
-- ATN is a static export with **no backend, database, authentication, server rendering, paid API or custom domain**. Those features would consume the database/backend allowances; ATN does not use them.
+- Gona is a static export with **no backend, database, authentication, server rendering, paid API or custom domain**. Those features would consume the database/backend allowances; Gona does not use them.
 - On Basic, unused allowances pause resources until the next month and **AWS does not bill overages**; the app itself costs **$0**.
 - Builds run locally before `aws amplifygen3 deploy --prebuilt out`; the deployed `out/` directory is about 1.5 MB and 57 files.
 - If usage later outgrows Basic, the **Pro plan is $20/month** with 100 vCPU-hours, 1 TB data transfer and 5 environments per app. That upgrade is optional and not needed for the competition.
@@ -137,9 +137,9 @@ The public demo-video URL and published Builder Center article URL are added to 
 
 ## Licence and data credits
 
-Code: [MIT](LICENSE). ATN is original work first published for this competition.
+Code: [MIT](LICENSE). Gona is original work first published for this competition.
 
-- **FEWS NET / HDX:** Nigeria market price data, [HDX weekly prices](https://data.humdata.org/dataset/fewsnet_staple_food_price_data_for_nigeria_weekly_282) and monthly series [15069](https://fdw.fews.net/api/marketprice/?dataseries=15069&format=json) / [15067](https://fdw.fews.net/api/marketprice/?dataseries=15067&format=json), accessed 23 Dec 2026. `research/giwa.csv` is an ATN extract; confirm applicable redistribution terms before republishing large extracts. Analysis and scenarios are ATN's, not endorsed by FEWS NET.
+- **FEWS NET / HDX:** Nigeria market price data, [HDX weekly prices](https://data.humdata.org/dataset/fewsnet_staple_food_price_data_for_nigeria_weekly_282) and monthly series [15069](https://fdw.fews.net/api/marketprice/?dataseries=15069&format=json) / [15067](https://fdw.fews.net/api/marketprice/?dataseries=15067&format=json), accessed 23 Dec 2026. `research/giwa.csv` is a Gona extract; confirm applicable redistribution terms before republishing large extracts. Analysis and scenarios are Gona's, not endorsed by FEWS NET.
 - **NAERLS:** Agricultural Performance Survey 2024 (state production costs; chapter 10) and 2025 wet-season executive summary (national context).
 - **GeoBoundaries / GRID3:** Nigeria ADM1 boundaries, 2022, CC BY 4.0; simplified locally with Shapely 2.2.
 

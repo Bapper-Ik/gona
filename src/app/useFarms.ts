@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { emptyWorkspace, restoreWorkspace, savePlan, workspaceKey, type Farm, type Workspace } from '../farms'
-import { initial, storageKey, type Season } from '../season'
+import { emptyWorkspace, restoreWorkspace, savePlan, workspaceKey, legacyWorkspaceKey, type Farm, type Workspace } from '../farms'
+import { initial, storageKey, legacyStorageKey, type Season } from '../season'
 
 export function useFarms() {
   const [workspace,setWorkspace] = useState(emptyWorkspace)
@@ -16,7 +16,9 @@ export function useFarms() {
   useEffect(()=>{
     try {
       snapshot.current = localStorage.getItem(workspaceKey)
-      setWorkspace(restoreWorkspace(snapshot.current,localStorage.getItem(storageKey)))
+      const saved = snapshot.current ?? localStorage.getItem(legacyWorkspaceKey)
+      const legacy = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
+      setWorkspace(restoreWorkspace(saved,legacy))
     } catch {
       setBlocked(true)
       setProblem('Saved farms could not be loaded. Storage is disabled to protect existing data.')
@@ -61,7 +63,7 @@ export function useFarms() {
     if (farm) return commit(workspace,current)
     const ok = commit(savePlan(workspace,initial),'')
     if (ok) {
-      try { localStorage.removeItem(storageKey) }
+      try { localStorage.removeItem(storageKey); localStorage.removeItem(legacyStorageKey) }
       catch { setProblem('Could not clear the older copy of your plan.') }
     }
     return ok

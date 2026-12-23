@@ -1,4 +1,4 @@
 import MapView from './MapView'
 
-export const metadata = {title:'Nigeria crop map · ATN'}
+export const metadata = {title:'Nigeria crop map · Gona'}
 export default MapView

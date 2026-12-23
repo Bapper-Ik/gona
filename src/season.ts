@@ -22,7 +22,8 @@ export function itemize(plan:Season,crop:Crop,items:Expenses):Season {
     values:{...plan.values,[`${crop}Cost`]:total}}
 }
 
-export const storageKey = 'atn:season:v1'
+export const storageKey = 'gona:season:v1'
+export const legacyStorageKey = 'atn:season:v1'
 export const initial: Season = {
   values: example, selected: 3, active: ['maize','cowpea'], scenario: '', state: '', edited: false
 }

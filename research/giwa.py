@@ -1,4 +1,4 @@
-"""Reproduce ATN's Giwa study with Python 3.10+ (standard library only)."""
+"""Reproduce Gona's Giwa study with Python 3.10+ (standard library only)."""
 import argparse
 import csv
 import json
