@@ -90,7 +90,7 @@ A local backtest in Giwa found a four-month seasonal model had mean absolute per
 The **AWS Amplify skill** was installed in the AWS Agent Toolkit and used through the build, following its Gen 3 getting-started, core-app, troubleshooting and deployment references. Proof: [`docs/submission/agent-toolkit-proof.md`](docs/submission/agent-toolkit-proof.md) and the [build record](docs/architecture/system-design.md#build-record--23-december-2026).
 
 - **Frontend:** Next.js 16 App Router (static pages plus a server route via the Amplify Next.js adapter), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (New York), Radix UI, Lucide React and Manrope.
-- **Hosting:** AWS Amplify Gen 3, region `eu-north-1`, cloud app `atn-season-planner` (legacy resource name), production branch `main` connected to GitHub for deploy-on-push at [atn-season-planner.amplify.app](https://atn-season-planner.amplify.app). Both `amplify.jsonc` and the cloud app settings run `npm ci` and `npx @aws-amplifygen3/adapter-nextjs`, publishing `.amplify/` (deployment manifest, static assets and Node.js 24 compute bundle).
+- **Hosting:** AWS Amplify Gen 3, region `eu-north-1`, cloud app `atn-season-planner` (legacy resource name), production branch `main` connected to GitHub for deploy-on-push at [atn-season-planner.amplify.app](https://atn-season-planner.amplify.app). Both `amplify.jsonc` and the cloud app settings run `npm ci` and `npm run build:amplify`, publishing `.amplify/` (deployment manifest, static assets and Node.js 24 compute bundle).
 - **Season assistant:** Amazon Bedrock integration `gona_ai` connected to preview and production, pinned to system-defined inference profile `arn:aws:bedrock:eu-north-1:847169883901:inference-profile/eu.amazon.nova-micro-v1:0` (`eu.amazon.nova-micro-v1:0`). Amplify injects server-only `BEDROCK_REGION` and `BEDROCK_MODEL_ID` and scopes the environment role to that model. The route uses Vercel AI SDK 7, `@ai-sdk/amazon-bedrock` and `@aws-sdk/credential-providers`; no model or AWS credentials reach the browser.
 - **Architecture:** see [system design](docs/architecture/system-design.md).
 
@@ -107,7 +107,7 @@ npm run build      # produce the Next.js build in .next/
 npm run preview    # serve the built app at http://localhost:3000
 ```
 
-For a production-style local build matching Amplify, run `npx @aws-amplifygen3/adapter-nextjs` (which builds `.amplify/`), then `BEDROCK_REGION=eu-north-1 BEDROCK_MODEL_ID=eu.amazon.nova-micro-v1:0 npm run preview`. Locally without AWS credentials the assistant uses its deterministic local guide. Pushing to `main` triggers the connected Amplify production build from `amplify.jsonc`; no prebuilt upload is needed.
+Run `npm run build:amplify` to build `.amplify/` and bundle the nine public pages’ navigation payloads into the deployed worker. Amplify serves HTML for static page URLs even when Next.js requests navigation data. Local `BEDROCK_REGION=eu-north-1 BEDROCK_MODEL_ID=eu.amazon.nova-micro-v1:0 npm run preview` uses Next.js directly, so also verify **Ready offline** and a draft-preserving navigation on the deployed domain. Without AWS credentials the assistant uses its deterministic local guide.
 
 ## Cost to run
 

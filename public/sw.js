@@ -1,7 +1,9 @@
 const prefix = 'gona-shell-'
 const version = new URL(self.location.href).searchParams.get('v')
 const cacheName = prefix + version
-const pages = ['/', '/planner/', '/expenses/', '/reports/', '/farms/', '/assistant/', '/map/', '/markets/', '/recommendations/']
+const pages = self.gonaNavigation
+  ? [...new Set(Object.keys(self.gonaNavigation).map(key=>key.split('?')[0]))]
+  : ['/', '/planner/', '/expenses/', '/reports/', '/farms/', '/assistant/', '/map/', '/markets/', '/recommendations/']
 const files = ['/manifest.webmanifest', '/gona-192.png', '/gona-512.png', '/icon.svg', '/report-Regular.ttf', '/report-Bold.ttf']
 
 // Static App Router pages have distinct HTML, navigation and segment responses.
@@ -15,7 +17,9 @@ async function prepare() {
   const cache = await caches.open(cacheName)
   const assets = new Set(files)
   async function page(path, headers, type) {
-    const response = await fetch(path, {headers, cache:'reload'})
+    const bundled = self.gonaNavigation?.[key(path,headers)]
+    const response = bundled ? new Response(bundled,{headers:{'content-type':'text/x-component'}})
+      : await fetch(path, {headers, cache:'reload'})
     if (!response.ok || !response.headers.get('content-type')?.includes(type)) throw Error(path)
     const body = await response.clone().text()
     for (const [url] of body.matchAll(/\/_next\/static\/[\w./-]+\.(?:css|js|woff2|svg)/g)) assets.add(url)
@@ -64,7 +68,7 @@ self.addEventListener('fetch',event=>{
     const cache = await caches.open(cacheName)
     if (page) {
       const cached = ()=>cache.match(key(pathname,request.headers),{ignoreVary:true})
-      if (!self.navigator.onLine) {
+      if (!self.navigator.onLine || (self.gonaNavigation && request.headers.has('rsc'))) {
         const saved = await cached()
         if (saved) return saved
       }
