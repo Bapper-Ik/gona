@@ -19,4 +19,12 @@ for (const path of routes) {
     navigation[`${path}?offline=${kind}`] = body
   }
 }
-writeFileSync(`${root}/sw.js`, `self.gonaNavigation = ${JSON.stringify(navigation)};\n${worker}`)
+const build = readFileSync('.next/BUILD_ID','utf8').trim()
+for (const route of routes) {
+  const html = readFileSync(`${root}/${route.slice(1,-1)||'index'}.html`,'utf8')
+  if (!html.includes(build)) throw Error(`Missing build identifier for ${route}`)
+  if (route==='/' && !['Season overview','Example farm','₦291,250','₦120,000'].every(s=>html.includes(s))) {
+    throw Error('The public overview must be readable before hydration')
+  }
+}
+writeFileSync(`${root}/sw.js`, `self.gonaBuild = ${JSON.stringify(build)};\nself.gonaNavigation = ${JSON.stringify(navigation)};\n${worker}`)

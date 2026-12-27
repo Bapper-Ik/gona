@@ -29,15 +29,19 @@ export function OfflineStatus() {
       setStatus('preparing')
       const failed = ()=>setStatus('failed')
       navigator.serviceWorker.register(`/sw.js?v=${process.env.NEXT_PUBLIC_OFFLINE_VERSION}`,{updateViaCache:'none'}).then(reg=>{
-        const worker = reg.installing
         function check() {
           if (reg.waiting) setStatus('waiting')
           else if (reg.active?.state==='activated') setStatus('ready')
-          else if (worker?.state==='redundant') failed()
+          else if (!reg.installing) failed()
         }
-        worker?.addEventListener('statechange',check)
+        const watch = ()=>reg.installing?.addEventListener('statechange',check)
+        reg.addEventListener('updatefound',watch)
+        watch()
         check()
         navigator.serviceWorker.ready.then(check)
+        if (navigator.onLine && reg.active && !reg.waiting && !reg.installing) {
+          void reg.update().catch(()=>{/* Keep the last working release. */})
+        }
       }).catch(failed)
     }
     return ()=>{

@@ -1,5 +1,7 @@
 const prefix = 'gona-shell-'
-const version = new URL(self.location.href).searchParams.get('v')
+// Browsers can update a worker at its previous URL. Never write a new
+// deployment into the currently active worker's cache.
+const version = self.gonaBuild || new URL(self.location.href).searchParams.get('v')
 const cacheName = prefix + version
 const pages = self.gonaNavigation
   ? [...new Set(Object.keys(self.gonaNavigation).map(key=>key.split('?')[0]))]
@@ -22,6 +24,9 @@ async function prepare() {
       : await fetch(path, {headers, cache:'reload'})
     if (!response.ok || !response.headers.get('content-type')?.includes(type)) throw Error(path)
     const body = await response.clone().text()
+    if (self.gonaBuild && type==='text/html' && !body.includes(self.gonaBuild)) {
+      throw Error('Deployment changed while preparing offline pages')
+    }
     for (const [url] of body.matchAll(/\/_next\/static\/[\w./-]+\.(?:css|js|woff2|svg)/g)) assets.add(url)
     // Next's prefetch uses manual redirects. Store the payload without the
     // redirect chain or request-specific _rsc URL from the installation fetch.
@@ -68,11 +73,16 @@ self.addEventListener('fetch',event=>{
     const cache = await caches.open(cacheName)
     if (page) {
       const cached = ()=>cache.match(key(pathname,request.headers),{ignoreVary:true})
-      if (!self.navigator.onLine || (self.gonaNavigation && request.headers.has('rsc'))) {
+      // Keep HTML, navigation and chunks on the same release until the
+      // next complete worker activates. Never wait for a weak connection.
+      if (!self.navigator.onLine || self.gonaNavigation) {
         const saved = await cached()
         if (saved) return saved
       }
-      try { return await fetch(request) } catch {
+      try {
+        const response = await fetch(request)
+        return response.ok ? response : await cached() || response
+      } catch {
         return await cached() || Response.error()
       }
     }

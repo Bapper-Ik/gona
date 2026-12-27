@@ -19,7 +19,7 @@ export default function Overview() {
   const paid = cycle.payments?.reduce((sum,p)=>sum+p.amount,0) ?? 0
   const {values,active,state,selected,scenario} = plan
   const error = validationError(plan)
-  if (!ready) return <p className="py-8" role="status">{t("Loading your season…","Ana buɗe kakarka…")}</p>
+  // Prerender the labelled fictional plan. Only the browser can load a saved season.
   if (error) return <Card className="panel mt-6 items-start gap-3">
     <h1>{t("Check your plan","Duba tsarinka")}</h1><p>{feedback(error)}</p>
     <Button asChild><Link href="/planner/">{t("Review inputs","Duba bayanai")} <ArrowRight/></Link></Button>
@@ -123,7 +123,7 @@ export default function Overview() {
           <p>{best ? `${best.stressed<0?t("All affordable splits lose money in this scenario. Smallest loss","Duk rabon da kuɗi suka isa zai jawo asara bayan canji. Asara mafi ƙanƙanta"):t("Highest scenario margin among affordable splits","Ragowa mafi yawa bayan canji daga cikin rabon da kuɗi suka isa")}: ${money(Math.abs(best.stressed))} ${t('with','da')} ${active.filter(c=>best.land[c]).map(c=>`${Number(best.land[c]!.toFixed(4))} ha ${cropNames[c].toLowerCase()}`).join(t(' and ',' da '))}.` :
             t("Try reducing the planted area or revising costs before committing cash.","Gwada rage filin shuka ko duba kuɗin noma kafin kashe kuɗi.")}</p>
         </div>
-        <Button asChild variant="outline"><Link href={best?'/planner/#results':'/planner/'} onClick={()=>{if(best) setPlan({...plan,selected:plans.indexOf(best)})}}>{best?t("Review split","Duba rabo"):t("Adjust plan","Gyara tsari")} <ArrowRight/></Link></Button>
+        <Button asChild variant="outline"><Link href={best?'/planner/#results':'/planner/'} onClick={()=>{if(ready && best) setPlan({...plan,selected:plans.indexOf(best)})}}>{best?t("Review split","Duba rabo"):t("Adjust plan","Gyara tsari")} <ArrowRight/></Link></Button>
       </Card>
       <Card className="panel flex-row flex-wrap items-center gap-4">
         <Sparkles className="size-10 rounded-xl bg-secondary p-2 text-primary"/>

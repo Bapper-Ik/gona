@@ -1,6 +1,12 @@
 @import "tailwindcss" source("../");
 @import "tw-animate-css";
 
+/* Works even if no application JavaScript arrives. */
+@keyframes startup-delay {
+  from { visibility: hidden; max-height: 0; overflow: hidden; padding: 0; margin: 0 }
+}
+.startup-help { animation: startup-delay 0s 6s backwards; }
+
 @theme {
   --font-sans: "Manrope Variable", sans-serif;
   --color-background: #f5f6f0;

@@ -23,16 +23,23 @@ export function useFarms() {
 
   useEffect(()=>{
     let cancelled = false
+    // Some browsers leave IndexedDB pending indefinitely. Never replace a
+    // fallback session with a late result, or write it over saved records.
+    const unavailable = ()=>{
+      if (cancelled) return
+      cancelled = true
+      setBlocked(true)
+      setProblem('Saved farms could not be loaded. Storage is disabled to protect existing data.')
+      setReady(true)
+    }
+    const timeout = window.setTimeout(unavailable,8000)
     deviceWorkspace().then(raw=>{
       if (cancelled) return
       snapshot.current = raw
       setWorkspace(restoreWorkspace(raw,null))
-    }).catch(()=>{
-      if (cancelled) return
-      setBlocked(true)
-      setProblem('Saved farms could not be loaded. Storage is disabled to protect existing data.')
-    }).finally(()=>{ if (!cancelled) setReady(true) })
-    return ()=>{cancelled=true}
+      setReady(true)
+    }).catch(unavailable).finally(()=>window.clearTimeout(timeout))
+    return ()=>{cancelled=true;window.clearTimeout(timeout)}
   },[])
 
   async function canExport() {

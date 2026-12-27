@@ -42,6 +42,7 @@ export function Shell({children}:{children:ReactNode}) {
   const help = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
+    window.dispatchEvent(new Event('gona:mounted'))
     const navigate = () => {
       if (location.hash === '#planner') router.replace('/planner/')
       if (location.hash === '#map') router.replace('/map/')
@@ -86,7 +87,12 @@ export function Shell({children}:{children:ReactNode}) {
     </div></header>
     <main className="mx-auto max-w-[1280px] px-3 sm:px-7 print:px-0">
       <div className="mt-2 print:hidden"><OfflineStatus/></div>
-      {problem && <p role="alert" className="mt-3 rounded-lg bg-amber-100 p-3 text-amber-900">{term(problem)}</p>}
+      {!ready && <p className="startup-help mt-3 rounded-lg bg-amber-100 p-3 text-amber-900" role="status">
+        {t('Interactive tools are taking longer to open. Check that JavaScript is enabled.','Ana jinkirin buɗe kayan aiki. Tabbatar an kunna JavaScript.')} <a className="underline font-bold" href={pathname}>{t('Try again','Sake gwadawa')}</a>
+      </p>}
+      {problem && <p role="alert" className="mt-3 rounded-lg bg-amber-100 p-3 text-amber-900">{term(problem)}{' '}
+        {workspace.blocked && <a className="font-bold underline" href={pathname}>{t('Reload saved farms','Sake buɗe gonaki')}</a>}
+      </p>}
       {unsaved>0 && <p className="mt-3 text-xs print:hidden">{t(`${unsaved===1?'One plan has':`${unsaved} plans have`} unsaved changes. Save in the planner before reloading.`,`Tsare-tsaren da ba a ajiye ba: ${unsaved}. Ajiye kafin sake loda shafin.`)}</p>}
       {ready && pathname.replace(/\/$/,'')!=='/farms' && <SeasonSwitcher key={workspace.key}/>}
       <Fragment key={current?.href==='/farms/'?'farms':`${workspace.key}:${workspace.cycle.label}`}>{children}</Fragment>

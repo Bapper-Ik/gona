@@ -16,3 +16,4 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build:amplify
+      - run: node scripts/check-startup.mjs
