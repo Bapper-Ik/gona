@@ -2,8 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {compare, example, historyRatios, cropNames, markets, stateYields} from '../src/model.ts'
-import {restoreSeason, launchPlan, selectCrops, itemize, initial} from '../src/season.ts'
+import {restoreSeason, launchPlan, selectCrops, itemize, initial, validationError} from '../src/season.ts'
 import {rankPlans} from '../src/recommend.ts'
+
+test('exactly covered costs and fees do not gain a phantom naira',()=>{
+  const inputs = {...example,maizeCost:1005,maizeKg:100,maizeFee:0}
+  assert.equal(compare(inputs).crops[0].breakEven,1005)
+  assert.equal(validationError({...initial,values:{...inputs,maizeFee:10.05,maizeQuote:1005}}),'')
+  assert.equal(compare({...inputs,maizeKg:99}).crops[0].breakEven,1016)
+})
 
 test('recommendations rank affordable profitable splits first, then smallest cash gap',()=>{
   const {plans} = compare(example,'', ['maize','cowpea'])
@@ -16,7 +23,13 @@ test('recommendations rank affordable profitable splits first, then smallest cas
   const unaffordable = ranked.filter(r=>r.verdict==='unaffordable')
   for (let i=1;i<unaffordable.length;i++) assert.ok(unaffordable[i].gap >= unaffordable[i-1].gap)
 })
-import {restoreWorkspace, savePlan} from '../src/farms.ts'
+import {currentCycle, restoreWorkspace, saveBook, savePlan, updateCycle} from '../src/farms.ts'
+
+test('hiding an empty crop field cannot silently replace a budget on reload',()=>{
+  const draft = selectCrops({...initial,values:{...initial.values,maizeCost:NaN}},['cowpea'])
+  assert.match(validationError(draft),/White maize · Reselect/)
+  assert.equal(validationError({...draft,values:{...draft.values,maizeCost:550000}}),'')
+})
 
 test('itemized per-hectare costs replace the manual budget and scale with the selected split',()=>{
   const draft = itemize(initial,'maize',{Seeds:45000,Labour:120000})
@@ -31,14 +44,33 @@ test('itemized per-hectare costs replace the manual budget and scale with the se
 test('legacy personal plan and farm budgets remain isolated through save and reload',()=>{
   const personal = restoreWorkspace(null,JSON.stringify({values:{cash:950000}}))
   const farms = ['A','B'].map(id=>({id,name:id,location:'Kano',locality:'',plan:initial}))
-  const next = savePlan({...personal,current:'A',farms},itemize(initial,'rice',{Irrigation:70000,Seeds:10000}))
+  const migrated = restoreWorkspace(JSON.stringify({personal:currentCycle(personal.personal).plan,current:'A',farms}),null)
+  assert.equal(currentCycle(migrated.farms[0].book).label,'')
+  const next = savePlan(migrated,itemize(initial,'rice',{Irrigation:70000,Seeds:10000}))
   const loaded = restoreWorkspace(JSON.stringify(next),null)
-  assert.equal(loaded.personal.values.cash,950000)
+  assert.equal(currentCycle(loaded.personal).plan.values.cash,950000)
   assert.equal(loaded.current,'A')
-  assert.equal(loaded.farms[0].plan.costs.rice.Irrigation,70000)
-  assert.equal(loaded.farms[0].plan.values.riceCost,80000)
-  assert.equal(loaded.farms[1].plan.values.riceCost,800000)
-  assert.equal(loaded.farms[1].plan.costs,undefined)
+  const [a,b] = loaded.farms.map(f=>currentCycle(f.book).plan)
+  assert.equal(a.costs.rice.Irrigation,70000)
+  assert.equal(a.values.riceCost,80000)
+  assert.equal(b.values.riceCost,800000)
+  assert.equal(b.costs,undefined)
+})
+
+test('wet and dry budgets, expenses and replays survive independently across years',()=>{
+  const workspace = restoreWorkspace(null,null)
+  const wet = updateCycle(workspace.personal,{label:'Wet 2026',plan:{...initial,scenario:'2018'}})
+  const dry = {id:'dry',label:'Dry 2026',plan:initial}
+  const next = {id:'next',label:'Wet 2027',plan:initial}
+  const both = saveBook(workspace,{active:'dry',cycles:[...wet.cycles,dry,next]})
+  const saved = savePlan(both,itemize(initial,'maize',{Irrigation:45000}))
+  const book = restoreWorkspace(JSON.stringify(saved),null).personal
+  assert.equal(currentCycle(book).plan.costs.maize.Irrigation,45000)
+  assert.equal(book.cycles[0].plan.scenario,'2018')
+  assert.equal(book.cycles[0].plan.costs,undefined)
+  assert.deepEqual(book.cycles[2].plan,initial)
+  book.cycles[2].label='Wet 2026'
+  assert.throws(()=>restoreWorkspace(JSON.stringify({farms:[],personal:book}),null))
 })
 
 test('legacy drafts keep budgets through map launches and crop switches', () => {

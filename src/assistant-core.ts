@@ -1,9 +1,17 @@
 import { compare, cropNames, places, type Crop, type Land } from './model.ts'
-import { initial, restoreSeason, validationError, type Season } from './season.ts'
+import { cropFields, restoreSeason, validationError, type Season } from './season.ts'
 import { costShocks, marketNames, marketYears, observationCount } from './market.ts'
+import { validLabel } from './farms.ts'
 
 export type AssistantTurn = { role: 'user' | 'assistant'; content: string }
-export type AssistantRequest = { question: string; history: AssistantTurn[]; plan: Season }
+export type AssistantRequest = { question: string; history: AssistantTurn[]; plan: Season; season:string }
+
+// Keep inactive budgets, expense breakdowns and profile information in the browser.
+export function assistantPlan({values,active,scenario,selected}:Season) {
+  const {area,cash,reserve,price,harvest,expenses} = values
+  const crops = active.flatMap(crop => cropFields(crop).map(({key}) => [key,values[key]]))
+  return {active,scenario,selected,values:{area,cash,reserve,price,harvest,expenses,...Object.fromEntries(crops)}}
+}
 
 export const ASSISTANT_LIMITS = {
   maxQuestion: 500,
@@ -27,7 +35,7 @@ export const SUGGESTED_QUESTIONS = [
   'What data does Gona use, and what is missing?',
 ] as const
 
-const naira = (value: number) => `${value < 0 ? '−' : ''}₦${Math.abs(Math.round(value)).toLocaleString('en-NG')}`
+const naira = (value: number) => `${value < 0 ? '−' : ''}₦${Math.abs(value).toLocaleString('en-NG',{maximumFractionDigits:2})}`
 const pct = (value: number) => `${value > 0 ? '+' : ''}${value}%`
 const areaText = (value: number) => `${Number(value.toFixed(4))} ha`
 
@@ -65,18 +73,45 @@ export function parseAssistantRequest(raw: unknown):
       history.push({ role, content: text })
     }
   }
-  let plan: Season = initial
-  if (body.plan !== undefined) {
+  return parsePlan(body,question,history)
+}
+
+function parsePlan(body:Record<string,unknown>,question:string,history:AssistantTurn[]):ReturnType<typeof parseAssistantRequest> {
+    let plan: Season
     if (!body.plan || typeof body.plan !== 'object' || Array.isArray(body.plan)) {
       return { ok: false, error: 'Plan must be an object.' }
     }
     try {
-      plan = restoreSeason(JSON.stringify(body.plan))
+      const input = body.plan as Partial<Season>
+      plan = restoreSeason(JSON.stringify({...input,costs:undefined}))
+      // Saved-plan migration accepts partial legacy data. A live request must match exactly.
+      if (JSON.stringify(input.active) !== JSON.stringify(plan.active) ||
+          input.selected !== plan.selected || input.scenario !== plan.scenario ||
+          Object.entries(assistantPlan(plan).values).some(([key,value]) =>
+            input.values?.[key as keyof Season['values']] !== value)) {
+        return {ok:false,error:'Send the complete current plan with valid numeric inputs.'}
+      }
+      const problem = validationError(plan)
+      if (problem) return {ok:false,error:problem}
     } catch {
       return { ok: false, error: 'Plan could not be read.' }
     }
+    const season = body.season ?? ''
+    if (typeof season!=='string' || (season && !validLabel(season))) return {ok:false,error:'Invalid growing season.'}
+    return { ok: true, value: { question, history, plan, season } }
+}
+
+export function recentHistory(turns:AssistantTurn[]) {
+  const history: AssistantTurn[] = []
+  let remaining: number = ASSISTANT_LIMITS.maxHistoryChars
+  for (let i = turns.length-2; i >= 0 && history.length < ASSISTANT_LIMITS.maxHistory; i-=2) {
+    const user = turns[i].content
+    const answer = turns[i+1].content
+    if (answer.length > ASSISTANT_LIMITS.maxTurn || user.length + answer.length > remaining) break
+    history.unshift({role:'user',content:user},{role:'assistant',content:answer})
+    remaining -= user.length + answer.length
   }
-  return { ok: true, value: { question, history, plan } }
+  return history
 }
 
 export type CropSummary = {
@@ -106,6 +141,7 @@ export type PlanRowSummary = {
 }
 
 export type PlanBriefing = {
+  season:string
   valid: boolean
   problem: string
   area: number
@@ -127,10 +163,10 @@ export type PlanBriefing = {
   crops: CropSummary[]
 }
 
-export function summarizePlan(plan: Season): PlanBriefing {
+export function summarizePlan(plan: Season,season=''): PlanBriefing {
   const { area, cash, reserve, price, harvest, expenses } = plan.values
   const base = {
-    area, cash, reserve, budget: cash - reserve, active: plan.active, selected: plan.selected,
+    season, area, cash, reserve, budget: cash - reserve, active: plan.active, selected: plan.selected,
     scenario: plan.scenario, price, harvest, expenses,
   }
   const problem = validationError(plan)
@@ -192,7 +228,7 @@ export function dataNotes(): string {
     `- Price moves: ${marketNames.length} markets and ${observationCount} paired June-to-October observations for white maize and white cowpea (${firstYear}–${lastYear}). Giwa detail is from FEWS NET; other markets use monthly means from FEWS NET weekly Nigerian prices (CC BY). There are no verified comparable paddy-rice or soya-bean price series.`,
     `- Production-cost shocks: ${costShocks.length} states (${costShocks.map(row => row.state).join(', ')}) with audited 2023 to 2024 cost pairs for paddy rice and soya beans (NAERLS 2024 wet-season survey, chapter 10). No other state-year cost pairs are compiled.`,
     `- Yield references: ${places.length - 1} states and the FCT have 2024 wet-season yield references on the crop map. These are historical survey values, not forecasts.`,
-    '- Calculator definitions: break-even offer per bag = ceil(((cash cost per hectare / saleable kg per hectare) + selling fees per kg) × bag weight in kg)), rounded up to the next naira. Base margin = sales after fees minus cash costs, per crop on its allocated land. Scenario margin applies the selected stress percentages or historical replay to sales and/or costs.',
+    '- Calculator definitions: break-even offer per bag = ceil(((cash cost per hectare / saleable kg per hectare) + selling fees per kg) × bag weight in kg), rounded up to the next naira. Base margin = sales after fees minus cash costs, per crop on its allocated land. Scenario margin applies the selected stress percentages or historical replay to sales and/or costs.',
     `- Not included: live prices, price or yield forecasts, loan/credit schedules, default live quotes, accounts, cloud storage of farm records, or agronomic prescriptions.`,
   ].join('\n')
 }
@@ -203,8 +239,10 @@ export function planSnapshot(briefing: PlanBriefing): string {
   }
   const selected = briefing.selectedRow
   const lines: string[] = [
+    `Growing season (planting year): ${briefing.season || 'not set'}. Only this budget is available. Do not assume transfers between seasons or apply wet-season references as dry-season estimates.`,
     `Plan status: valid. Active crops: ${briefing.active.map(crop => cropNames[crop]).join(', ')}. Total land: ${areaText(briefing.area)}. Available cash: ${naira(briefing.cash)}. Protected reserve: ${naira(briefing.reserve)}. Usable budget before sale: ${naira(briefing.budget)}.`,
-    `Scenario inputs: net price ${pct(briefing.price)}, harvest ${pct(briefing.harvest)}, expenses ${pct(briefing.expenses)}. Historical replay: ${briefing.scenarioLabel}.`,
+    briefing.scenario ? `Historical replay: ${briefing.scenarioLabel}. Manual shocks do not apply.` :
+      `Scenario inputs: net price ${pct(briefing.price)}, harvest ${pct(briefing.harvest)}, expenses ${pct(briefing.expenses)}.`,
     'Crops (user inputs):',
   ]
   for (const crop of briefing.crops) {
@@ -271,20 +309,12 @@ export function buildInstructions(briefing: PlanBriefing): string {
 }
 
 export function answerIsGrounded(answer: string, briefing: PlanBriefing): boolean {
-  const evidence = `${planSnapshot(briefing)}\n${dataNotes()}`
-    .replace(/−/g, '-')
-    .replace(/(\d),(?=\d)/g, '$1')
-  const money = answer.match(/[-−]?₦\s?\d+(?:,\d{3})*(?:\.\d+)?/g) ?? []
-  for (const token of money) {
-    const normalized = token.replace(/−/g, '-').replace(/₦\s+/, '₦').replace(/(\d),(?=\d)/g, '$1')
-    if (!evidence.includes(normalized)) return false
-  }
-  const percentages = answer.match(/[-−+]?\d+(?:\.\d+)?%/g) ?? []
-  for (const token of percentages) {
-    const normalized = token.replace(/−/g, '-')
-    if (!evidence.includes(normalized)) return false
-  }
-  return true
+  const figures = (text:string) => text.replace(/−/g,'-').replace(/NGN/gi,'₦')
+    .replace(/([\d,]+(?:\.\d+)?)\s+naira\b/gi,'₦$1')
+    .match(/[+-]?\s*₦\s*[+-]?\s*\d+(?:,\d+)*(?:\.\d+)?|[+-]?\s*\d+(?:\.\d+)?\s*(?:%|percent\b)/gi)
+    ?.map(token => token.replace(/[\s,]/g,'').replace(/percent/i,'%').replace('₦-','-₦').replace(/^\+/,'')) ?? []
+  const evidence = new Set(figures(`${planSnapshot(briefing)}\n${dataNotes()}`))
+  return figures(answer).every(token => evidence.has(token))
 }
 
 const forecastRefusal =
@@ -300,7 +330,7 @@ function breakEvenAnswer(briefing: PlanBriefing): string {
   return [
     'Break-even offer per bag covers each crop’s own cash costs, selling fees and bag weight from your inputs:',
     ...crops,
-    'Formula: ceil((cash cost per kg + fees per kg) × bag weight), rounded up to the next naira. Land and unpaid labour are not included. Verify a dated local buyer offer before selling.',
+    'Divide cash cost per hectare by saleable kg per hectare, add fees per kg, multiply by bag weight and round up to the next naira. Only entered costs count. Verify a dated local buyer offer before selling.',
   ].join('\n')
 }
 
@@ -327,7 +357,7 @@ function budgetAnswer(briefing: PlanBriefing): string {
   const row = briefing.selectedRow!
   const lines = [
     `Usable budget before sale: ${naira(briefing.budget)} (cash ${naira(briefing.cash)} less protected reserve ${naira(briefing.reserve)}).`,
-    `Selected split (${row.label}): production costs ${naira(row.cost)} before sale, rising to ${naira(row.stressedCost)} in the stress scenario. Base gap ${naira(Math.max(0, -row.buffer))} · scenario gap ${naira(Math.max(0, -row.remaining))} · extra cash needed ${naira(row.gap)}.`,
+    `Selected split (${row.label}): production costs ${naira(row.cost)} before sale and ${naira(row.stressedCost)} in the stress scenario. Base gap ${naira(Math.max(0, -row.buffer))} · scenario gap ${naira(Math.max(0, -row.remaining))} · extra cash needed ${naira(row.gap)}.`,
     `${briefing.affordableCount} of ${briefing.rows.length} allocation option${briefing.rows.length === 1 ? '' : 's'} fit both budgets.`,
   ]
   if (briefing.best) {
@@ -407,9 +437,23 @@ export function createRateLimiter({ limit, windowMs, now = () => Date.now() }: {
   now?: () => number
 }) {
   const hits = new Map<string, number[]>()
+  const maxKeys = 500
+  let sweepAfter = 0
   return {
     check(key: string): { allowed: boolean; retryAfterMs: number } {
       const time = now()
+      // Bound per-instance memory even when requests keep introducing new addresses.
+      if (!hits.has(key) && hits.size>=maxKeys) {
+        if (time>=sweepAfter) {
+          sweepAfter = time+windowMs
+          for (const [name,stamps] of hits) {
+            const expires = stamps[stamps.length-1]+windowMs
+            if (expires<=time) hits.delete(name)
+            else sweepAfter = Math.min(sweepAfter,expires)
+          }
+        }
+        if (hits.size>=maxKeys) return {allowed:false,retryAfterMs:Math.max(1,sweepAfter-time)}
+      }
       const recent = (hits.get(key) ?? []).filter(stamp => time - stamp < windowMs)
       if (recent.length >= limit) {
         hits.set(key, recent)
@@ -417,13 +461,6 @@ export function createRateLimiter({ limit, windowMs, now = () => Date.now() }: {
       }
       recent.push(time)
       hits.set(key, recent)
-      if (hits.size > 500) {
-        for (const [name, stamps] of hits) {
-          const kept = stamps.filter(stamp => time - stamp < windowMs)
-          if (kept.length) hits.set(name, kept)
-          else hits.delete(name)
-        }
-      }
       return { allowed: true, retryAfterMs: 0 }
     },
   }

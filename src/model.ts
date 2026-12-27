@@ -91,20 +91,30 @@ export function compare(input: Inputs, replay = '', names: Crop[] = ['maize','co
     const weight = input[`${name}Bag`]
     const fee = input[`${name}Fee`]
     const net = input[`${name}Quote`]/weight - fee
-    const breakEven = kg ? Math.ceil((cost/kg + fee)*weight) : null
+    // Integer kobo and tenths of a kg keep exact whole-naira offers from rounding up twice.
+    const breakEven = kg ? Math.ceil(
+      (cost * 100 + Math.round(fee * 100) * kg) * Math.round(weight * 10) / (kg * 1000)
+    ) : null
     const change = factors?.changes[name] ?? 1
-    const salesFactor = !factors ? (1+price/100)*(1+harvest/100) : factors.kind === 'price' ? change : 1
-    const costFactor = !factors ? 1+expenses/100 : factors.kind === 'cost' ? change : 1
+    const salesFactor = !factors ? (100+price)*(100+harvest)/10000 : factors.kind === 'price' ? change : 1
+    const costFactor = !factors ? (100+expenses)/100 : factors.kind === 'cost' ? change : 1
     return {name, cost, breakEven, sales: kg*net, stressed: kg*net*salesFactor, stressedCost: cost*costFactor}
   })
+  // Input hectares have two decimal places; a quarter plot is a multiple of 1/400 ha.
+  // Sum the whole plot units before dividing so half-naira ties round consistently.
+  const hundredths = Math.round(area*100)
   const plans = splits(names).map(parts => {
-    const land: Land = Object.fromEntries(names.map(name => [name, area*(parts[name] ?? 0)/4]))
+    const units = (name:Crop)=>hundredths*(parts[name]??0)
+    const land: Land = Object.fromEntries(names.map(name => [name, units(name)/400]))
     const total = (key: 'cost'|'stressedCost'|'sales'|'stressed') =>
-      crops.reduce((sum,crop) => sum + crop[key]*(land[crop.name] ?? 0), 0)
-    const cost = Math.round(total('cost'))
-    const stressedCost = Math.round(total('stressedCost'))
+      crops.reduce((sum,crop) => sum + crop[key]*units(crop.name), 0)
+    const rawCost = total('cost')
+    const cost = Math.round(rawCost/400)
+    const stressedCost = Math.round(factors?total('stressedCost')/400:rawCost*(100+expenses)/40000)
+    const rawSales = total('sales')
+    const stressedSales = Math.round(factors?total('stressed')/400:rawSales*(100+price)*(100+harvest)/4000000)
     return {land, cost, stressedCost,
-      margin: Math.round(total('sales'))-cost, stressed: Math.round(total('stressed'))-stressedCost,
+      margin: Math.round(rawSales/400)-cost, stressed: stressedSales-stressedCost,
       buffer: cash-reserve-cost, remaining: cash-reserve-stressedCost}
   })
   if (names.length > 2) {

@@ -24,12 +24,14 @@ function clientKey(request: Request) {
 }
 
 function sameOrigin(request: Request) {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false
   const origin = request.headers.get('origin')
   if (!origin) return true
   const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host)
     .split(',')[0].trim()
   try {
-    return new URL(origin).host === host
+    const protocol = request.headers.get('x-forwarded-proto')?.split(',')[0].trim() ?? new URL(request.url).protocol.slice(0,-1)
+    return new URL(origin).origin === `${protocol}://${host}`
   } catch {
     return false
   }
@@ -37,6 +39,9 @@ function sameOrigin(request: Request) {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return json({ error: 'Cross-origin requests are not allowed.' }, 403)
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return json({error:'Send a JSON request.'},415)
+  }
 
   const ip = clientKey(request)
   const byIp = ipLimiter.check(ip)
@@ -60,11 +65,24 @@ export async function POST(request: Request) {
   if (Number.isFinite(length) && length > ASSISTANT_LIMITS.maxBodyChars) {
     return json({ error: 'Request is too large.' }, 413)
   }
-  const raw = await request.text()
-  if (raw.length > ASSISTANT_LIMITS.maxBodyChars) return json({ error: 'Request is too large.' }, 413)
-
   let body: unknown
   try {
+    const reader = request.body?.getReader()
+    if (!reader) return json({error:'Send a JSON request.'},400)
+    const decoder = new TextDecoder('utf-8',{fatal:true})
+    let bytes = 0
+    let raw = ''
+    while (true) {
+      const {done,value} = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > ASSISTANT_LIMITS.maxBodyChars) {
+        await reader.cancel()
+        return json({error:'Request is too large.'},413)
+      }
+      raw += decoder.decode(value,{stream:true})
+    }
+    raw += decoder.decode()
     body = JSON.parse(raw)
   } catch {
     return json({ error: 'Send a JSON request.' }, 400)
@@ -73,7 +91,7 @@ export async function POST(request: Request) {
   const parsed = parseAssistantRequest(body)
   if (!parsed.ok) return json({ error: parsed.error }, 400)
   const { question, history, plan } = parsed.value
-  const briefing = summarizePlan(plan)
+  const briefing = summarizePlan(plan,parsed.value.season)
 
   const fallback = (notice: string) =>
     json({ answer: localAnswer(question, plan), source: 'local', notice })
@@ -97,6 +115,7 @@ export async function POST(request: Request) {
       model: bedrock(modelId),
       instructions: buildInstructions(briefing),
       messages,
+      maxRetries: 0,
       maxOutputTokens: ASSISTANT_LIMITS.maxOutputTokens,
       temperature: 0.1,
       abortSignal: AbortSignal.timeout(20_000),
@@ -111,7 +130,7 @@ export async function POST(request: Request) {
     }
     return json({ answer, source: 'bedrock' })
   } catch (error) {
-    console.error('Assistant model call failed:', error instanceof Error ? `${error.name}: ${error.message.slice(0, 180)}` : 'Unknown error')
+    console.error('Assistant model call failed:', error instanceof Error ? error.name : 'Unknown error')
     return fallback('The AI model is unavailable right now, so this answer comes from Gona’s local guide.')
   }
 }

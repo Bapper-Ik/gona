@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import '@fontsource-variable/manrope'
 import './globals.css'
 import { Shell } from './Shell'
+import { LanguageProvider } from './language'
 
 export const metadata = {
   title:'Overview · Gona',
@@ -10,5 +11,5 @@ export const metadata = {
 export const viewport = {themeColor:'#143e33'}
 
 export default function Layout({children}:{children:ReactNode}) {
-  return <html lang="en"><body><Shell>{children}</Shell></body></html>
+  return <html lang="en"><body><LanguageProvider><Shell>{children}</Shell></LanguageProvider></body></html>
 }

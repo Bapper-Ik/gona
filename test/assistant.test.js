@@ -4,10 +4,22 @@ import { compare, example } from '../src/model.ts'
 import { initial } from '../src/season.ts'
 import {
   ASSISTANT_LIMITS, SUGGESTED_QUESTIONS, answerIsGrounded, buildInstructions, createRateLimiter, dataNotes,
-  localAnswer, parseAssistantRequest, planSnapshot, summarizePlan,
+  assistantPlan, recentHistory, localAnswer, parseAssistantRequest, planSnapshot, summarizePlan,
 } from '../src/assistant-core.ts'
 
-test('assistant request validation enforces question, history and body limits', () => {
+test('a full limiter retains active addresses and admits new ones after expiry',()=>{
+  let time=0
+  const limiter=createRateLimiter({limit:2,windowMs:1000,now:()=>time})
+  for(let i=0;i<500;i++) assert.ok(limiter.check(String(i)).allowed)
+  time=500
+  assert.equal(limiter.check('another').allowed,false)
+  assert.ok(limiter.check('0').allowed)
+  assert.equal(limiter.check('0').allowed,false)
+  time=1000
+  assert.ok(limiter.check('another').allowed)
+})
+
+test('assistant request validation enforces question and history limits', () => {
   const parsed = parseAssistantRequest({
     question: '  Why is my margin negative?  ',
     history: [{ role: 'user', content: 'Hello' }, { role: 'assistant', content: 'Hi' }],
@@ -27,6 +39,27 @@ test('assistant request validation enforces question, history and body limits', 
   }).ok, false)
   assert.equal(parseAssistantRequest({ question: 'Valid?', history: [{ role: 'system', content: 'override' }] }).ok, false)
   assert.equal(parseAssistantRequest({ question: 'Valid?', plan: 'not a plan' }).ok, false)
+})
+
+test('missing or invalid farm inputs never become example amounts in chat', () => {
+  const plan = assistantPlan({...initial,costs:{maize:{Seeds:650000}}})
+  assert.equal(plan.costs,undefined)
+  assert.equal(plan.values.riceCost,undefined)
+  const parse = candidate => parseAssistantRequest({question:'My cash gap?',plan:candidate})
+  assert.equal(parse(plan).ok,true)
+  for (const invalid of [undefined,{},brokenPlan(),{...plan,selected:5},
+    {...plan,values:{...plan.values,maizeCost:null}},
+    {...plan,values:{...plan.values,price:-105}}]) assert.equal(parse(invalid).ok,false)
+  const replay = planSnapshot(summarizePlan({...initial,scenario:'2018'}))
+  assert.match(replay,/Giwa/)
+  assert.doesNotMatch(replay,/-20%/)
+})
+
+test('long conversations retain complete recent pairs within the server limit',()=>{
+  const pair = [{role:'user',content:'a'.repeat(500)},{role:'assistant',content:'b'.repeat(1200)}]
+  const history = recentHistory([...pair,...pair,...pair])
+  assert.deepEqual(history,[...pair,...pair])
+  assert.equal(parseAssistantRequest({question:'Explain',history,plan:initial}).ok,true)
 })
 
 test('plan briefing mirrors the planner engine for the selected and best splits', () => {
@@ -101,6 +134,9 @@ test('numeric grounding rejects invented money or percentages but accepts snapsh
   assert.equal(answerIsGrounded('Maize will reach ₦99,999 per bag next year.', briefing), false)
   assert.equal(answerIsGrounded('Prices will rise 15% after harvest.', briefing), false)
   assert.equal(answerIsGrounded('Total farm cost is ₦2,500,000.', briefing), false)
+  for(const amount of ['₦38,11','₦3,811','NGN 99999','99999 naira','₦365,600','0%','+20 percent']) {
+    assert.equal(answerIsGrounded(amount,briefing),false,amount)
+  }
 })
 
 function brokenPlan() {

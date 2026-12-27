@@ -1,5 +1,7 @@
 'use client'
 
+import { useLanguage } from '../language'
+import { HausaGuide } from './HausaGuide'
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import {
@@ -9,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
-  ASSISTANT_LIMITS, SUGGESTED_QUESTIONS, localAnswer, summarizePlan, type AssistantTurn,
+  ASSISTANT_LIMITS, SUGGESTED_QUESTIONS, assistantPlan, recentHistory, localAnswer, summarizePlan, type AssistantTurn,
 } from '../../assistant-core'
 import { useSeason } from '../Shell'
 
@@ -25,7 +27,8 @@ const money = (value: number) => `${value < 0 ? '−' : ''}₦${Math.abs(Math.ro
 const area = (value: number) => `${Number(value.toFixed(4))} ha`
 
 export default function Assistant() {
-  const { plan, farm, ready } = useSeason()
+  const { t,hausa } = useLanguage()
+  const { plan, farm, ready, cycle } = useSeason()
   const [turns, setTurns] = useState<DisplayTurn[]>([])
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
@@ -34,11 +37,11 @@ export default function Assistant() {
 
   const briefing = useMemo(() => summarizePlan(plan), [plan])
   const greeting = useMemo(() => localAnswer('help', plan), [plan])
-  const activeName = farm?.name || 'Personal plan'
+  const activeName = [farm?.name || t("Personal plan","Tsarina"),cycle.label].filter(Boolean).join(' · ')
 
   async function ask(text: string) {
     const trimmed = text.replace(/\s+/g, ' ').trim()
-    if (!trimmed || loading) return
+    if (!trimmed || loading || !ready || !briefing.valid) return
     if (trimmed.length < 2) {
       setError('Ask a question of at least 2 characters.')
       return
@@ -47,10 +50,14 @@ export default function Assistant() {
       setError(`Keep the question to ${ASSISTANT_LIMITS.maxQuestion} characters or fewer.`)
       return
     }
-    const history: AssistantTurn[] = turns.slice(-ASSISTANT_LIMITS.maxHistory).map(({ role, content }) => ({ role, content }))
+    const history = recentHistory(turns)
     setTurns(previous => [...previous, { role: 'user', content: trimmed }])
     setQuestion('')
     setError('')
+    if (!navigator.onLine) {
+      setTurns(previous=>[...previous,{role:'assistant',content:localAnswer(trimmed,plan),source:'local'}])
+      return
+    }
     setLoading(true)
     let reachedServer = false
     try {
@@ -61,7 +68,7 @@ export default function Assistant() {
         response = await fetch('/api/assistant/', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ question: trimmed, history, plan }),
+          body: JSON.stringify({ question: trimmed, history, season: cycle.label, plan: assistantPlan(plan) }),
           signal: controller.signal,
         })
         reachedServer = true
@@ -92,6 +99,7 @@ export default function Assistant() {
           notice: 'Could not reach the server, so Gona’s local guide answered in your browser.',
         }])
       } else {
+        setTurns(previous => previous.slice(0,-1))
         const message = caught instanceof Error && caught.name === 'AbortError'
           ? 'The request timed out. Try again in a moment.'
           : caught instanceof Error ? caught.message : 'The assistant could not answer that right now.'
@@ -118,10 +126,11 @@ export default function Assistant() {
   const greetingTurn: DisplayTurn = { role: 'assistant', content: greeting }
   const visible = [greetingTurn, ...turns]
 
+  if (hausa) return <HausaGuide/>
   return <>
     <div className="heading">
       <div>
-        <h1>Season assistant</h1>
+        <h1>{t("Season assistant","Mai taimakon noma")}</h1>
         <p>Ask about the numbers already in your plan. Answers explain your inputs and Gona’s compiled historical data — never live prices or forecasts.</p>
       </div>
       <Button asChild variant="outline"><Link href="/markets/"><ChartNoAxesCombined/> Market data</Link></Button>
@@ -149,7 +158,7 @@ export default function Assistant() {
                     {turn.source === 'bedrock' ? 'Amazon Bedrock' : 'Local guide'}
                   </span>}
                 </div>
-                <p className="whitespace-pre-wrap wrap-anywhere">{turn.content}</p>
+                <p className={`whitespace-pre-wrap wrap-anywhere ${isUser ? 'text-white' : ''}`}>{turn.content}</p>
                 {turn.notice && <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">{turn.notice}</p>}
               </div>
             </article>
@@ -166,7 +175,7 @@ export default function Assistant() {
 
         <div className="mt-5 flex flex-wrap gap-2">
           {SUGGESTED_QUESTIONS.map(suggestion =>
-            <button key={suggestion} type="button" disabled={loading} onClick={() => void ask(suggestion)}
+            <button key={suggestion} type="button" disabled={loading || !ready || !briefing.valid} onClick={() => void ask(suggestion)}
               className="rounded-full border bg-background px-3 py-1.5 text-left text-xs font-semibold hover:bg-accent disabled:opacity-50">
               {suggestion}
             </button>)}
@@ -180,7 +189,7 @@ export default function Assistant() {
             className="w-full resize-y bg-transparent text-sm outline-none placeholder:text-muted-foreground"/>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">{question.length}/{ASSISTANT_LIMITS.maxQuestion} · Enter to send, Shift+Enter for a new line</span>
-            <Button type="submit" disabled={loading || question.trim().length < 2}>
+            <Button type="submit" disabled={loading || !ready || !briefing.valid || question.trim().length < 2}>
               {loading ? <LoaderCircle className="animate-spin"/> : <Send/>} Ask
             </Button>
           </div>
@@ -193,7 +202,7 @@ export default function Assistant() {
       <div className="space-y-4">
         <Card className="panel">
           <h2><ClipboardList/> What the assistant sees</h2>
-          {!ready ? <p role="status" className="text-sm">Loading your season…</p> : briefing.valid ? <>
+          {!ready ? <p role="status" className="text-sm">{t("Loading your season…","Ana buɗe kakarka…")}</p> : briefing.valid ? <>
             <p className="text-xs text-muted-foreground">{activeName} · {briefing.active.length} active crop{briefing.active.length === 1 ? '' : 's'} · {area(briefing.area)}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
               <div className="rounded-xl bg-secondary p-3">
@@ -205,18 +214,18 @@ export default function Assistant() {
                 <b className={briefing.selectedRow!.margin < 0 ? 'text-destructive' : ''}>{money(briefing.selectedRow!.margin)}</b>
               </div>
               <div className="rounded-xl bg-secondary p-3">
-                <span className="block text-xs text-muted-foreground">Scenario margin</span>
+                <span className="block text-xs text-muted-foreground">{t("Scenario margin","Ragowa bayan canji")}</span>
                 <b className={briefing.selectedRow!.stressed < 0 ? 'text-destructive' : ''}>{money(briefing.selectedRow!.stressed)}</b>
               </div>
               <div className="rounded-xl bg-secondary p-3">
-                <span className="block text-xs text-muted-foreground">Extra cash needed</span>
+                <span className="block text-xs text-muted-foreground">{t("Extra cash needed","Ƙarin kuɗin da ake buƙata")}</span>
                 <b className={briefing.selectedRow!.gap > 0 ? 'text-amber-800' : ''}>{money(briefing.selectedRow!.gap)}</b>
               </div>
             </div>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Selected split</dt><dd className="text-right font-semibold">{briefing.selectedRow!.label}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Affordable splits</dt><dd className="text-right font-semibold">{briefing.affordableCount} of {briefing.rows.length}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Stress test</dt><dd className="text-right font-semibold">{briefing.scenarioLabel}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Affordable splits</dt><dd className="text-right font-semibold">{briefing.affordableCount} {t("of","cikin")} {briefing.rows.length}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Stress test","Gwajin canji")}</dt><dd className="text-right font-semibold">{briefing.scenario ? briefing.scenarioLabel : `Price ${briefing.price}% · Harvest ${briefing.harvest}% · Costs ${briefing.expenses}%`}</dd></div>
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
               {briefing.best ? `Best affordable split: ${briefing.best.label} (scenario margin ${money(briefing.best.stressed)}).`
@@ -238,7 +247,7 @@ export default function Assistant() {
           <ul className="space-y-3 text-sm">
             <li><b>Grounded in your plan.</b> Answers explain the snapshot above and Gona’s compiled historical data. No live quotes or price/yield forecasts.</li>
             <li><b>Not agronomic or finance advice.</b> No pesticide doses, planting dates, loan schedules or guaranteed margins. Verify a dated local buyer offer.</li>
-            <li><b>Sent to Amazon Bedrock.</b> Only your question, up to six recent turns and this plan snapshot leave your browser when the model is used. Chat stays in this tab and is not saved.</li>
+            <li><b>When you send.</b> Gona’s server gets your question, up to six recent messages and the selected season, budget, scenario and active crop inputs. Bedrock receives the conversation and a calculated summary. Other seasons, farm names and expense breakdowns stay here unless you type them. Chat is not saved.</li>
             <li><b>Cost guardrails.</b> The public endpoint is rate-limited, caps output at {ASSISTANT_LIMITS.maxOutputTokens} tokens and falls back to a local guide if Bedrock is unavailable.</li>
           </ul>
         </Card>

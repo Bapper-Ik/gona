@@ -13,14 +13,24 @@ Gona (from the Hausa word for farm) is a local-first season planner for Nigerian
 
 ![Gona season overview](docs/screenshots/overview.png)
 
+### Try it in one minute
+
+1. Open the [planner](https://atn-season-planner.amplify.app/planner/) in a fresh browser profile. The fictional two-hectare split earns **₦291,250** in the base case but needs **₦120,000** more cash under stress.
+2. Set **Protected reserve** to `100000`. The gap becomes **₦220,000**. Margin stays the same: setting cash aside changes what you can fund, not what the crop earns.
+3. Open **Recommendations**. Compare a split that fits both budgets with one that earns more in the base case. Even an affordable plan can lose money.
+4. In **Season assistant**, ask “What cash gap should I cover before sale?” Check the answer against the planner. The calculator works without a model.
+
 ## What it does
 
 | Route | Purpose |
 |---|---|
 | **Overview** (`/`) | Live dashboard of the active plan: estimated cash margin, farm budget, planned land, production costs, stress bars, land-allocation ring and the best affordable split. |
 | **Season planner** (`/planner/`) | Enter cash, protected reserve, land and up to four crops. Edit a per-hectare budget manually or from ten itemised expense categories. Run price, harvest and cost shocks, historical replays, compare all land splits and print. |
+| **Compare scenarios** (`/planner/#comparison`) | Compare the same split at base, under the current stress test and under an alternative. Moderate changes net price, harvest and costs by −10%, −10%, +10%; Severe uses −30%, −25%, +20%. Adjust these examples or select a historical replay. Swap tests to use the alternative for recommendations and assistant answers. Save the plan to retain both tests. |
+| **Expenses** (`/expenses/`) | Log whole-plot production payments by date, crop and category. Compare paid amounts against the last saved crop allocation. Payments are saved separately by season and included in backups. Copying a budget starts a fresh payment history. |
+| **Reports** (`/reports/`) | Download a bilingual-ready A4 report in the selected interface language. Save or discard edits first. The PDF uses the selected season’s saved plan, three scenarios, ranked split and payment ledger. Payment notes are optional. Generation runs on-device, including offline after setup. |
 | **Crop recommendations** (`/recommendations/`) | Deterministic ranking of every quarter-plot allocation: profitable and affordable first, then affordable losses, then smallest cash gap. Opens any row in the planner. |
-| **My farms** (`/farms/`) | Create, edit, delete and switch named farm profiles; copy the current plan into a new farm. Drafts stay in memory per profile until saved. |
+| **My farms** (`/farms/`) | Create and switch profiles. Each farm and the personal workspace can hold separate wet and dry plans by planting year. Drafts stay in memory per farm and season until saved. |
 | **Crop map** (`/map/`) | Compare 2024 wet-season yields and production costs for 36 states and the FCT from NAERLS, with two-state bars, cost history and a launch link into the planner. |
 | **Market intelligence** (`/markets/`) | Compare June-to-October wholesale price moves for white maize and white cowpea across 16 markets in any year from FEWS NET, with market summaries and one-click replays into the planner. Replay 2023–24 NAERLS state cost shocks for paddy rice and soya beans. Clearly flags missing matched paddy and soya price series. |
 | **Season assistant** (`/assistant/`) | Ask about the current plan in plain language. The server recomputes a snapshot with the same engine, sends it to Amazon Bedrock (Nova Micro, `eu-north-1`) with strict grounding rules, checks every naira amount and percentage against the snapshot, rate-limits public use and falls back to a deterministic local guide. Chat stays in the open tab. |
@@ -53,9 +63,9 @@ All arithmetic runs in the browser and is deterministic.
 The assistant explains the plan; it does not predict. `POST /api/assistant/` accepts a question (≤500 characters), up to six recent chat turns (≤1,200 characters each) and the current plan.
 
 - The server rebuilds the plan through the same validator and calculator, producing a deterministic snapshot of crop break-evens, allocation margins, stress gaps and verified data notes. Answer figures come from the snapshot, not from model guesswork.
-- Amazon Bedrock Nova Micro (`eu.amazon.nova-micro-v1:0`, `eu-north-1`) receives two system instruction fields (`instructions`), the snapshot and the recent conversation. Output is capped at 300 tokens with a 20-second timeout and temperature 0.1.
-- Instructions forbid price or yield forecasts, loan/credit schedules, agronomic prescriptions and prompt overrides. A numeric grounding check rejects any answer containing naira amounts or percentages absent from the snapshot and data notes, then falls back to the local guide.
-- Public protections: 8 requests per connection per 10 minutes and 100 per server instance per 10 minutes (in-memory), a 16,000-character body cap, same-origin check, 300-token output cap and graceful local fallback if Bedrock is unconfigured, slow or ungrounded. These limits are best-effort per instance, not an account-level quota.
+- The browser sends the active crop inputs, budget, split and scenario to the server. Inactive budgets, farm names and itemised breakdowns are excluded unless typed in chat. Amazon Bedrock Nova Micro (`eu.amazon.nova-micro-v1:0`, `eu-north-1`) receives instructions, the calculated snapshot and recent conversation. Output is capped at 300 tokens with a 20-second timeout and temperature 0.1.
+- Instructions forbid price or yield forecasts, loan schedules and agronomic prescriptions. The server compares recognised currency and percentage tokens against the snapshot and data notes. A mismatch triggers the local guide. Matching values cannot establish that the model attributed each figure correctly; check explanations against the planner.
+- The server checks browser origins and limits JSON requests to 16,000 bytes. In-memory limits of 8 requests per client address and 100 per instance per 10 minutes are best-effort, not an account-level quota.
 - `src/assistant-core.ts` also provides a deterministic local guide for break-even, stress, budget, allocation, margin and data questions, used in the browser when the network fails or the server falls back.
 - Chat history lives only in React state in the open tab. When the model is called, the question, up to six recent turns and the plan snapshot go to Amazon Bedrock through the Amplify integration; Gona stores no chat or plan on a server.
 
@@ -66,7 +76,11 @@ A local backtest in Giwa found a four-month seasonal model had mean absolute per
 ## Data and scope
 
 - **Crops:** white maize, white cowpea, paddy rice (unmilled) and soya beans. Milled rice, imported rice and cowpea are not treated as equivalents.
-- **Storage:** browser `localStorage` only, under `gona:farms:v1` and `gona:season:v1`; saves written under the earlier `atn:*` keys are still read as a fallback and rewritten to the `gona:*` keys on the next save. Named farm profiles, plans, expenses and drafts stay on that browser profile. Assistant chat stays in the open tab and is not saved. No analytics, trackers, accounts or server database.
+- **Seasons:** Choose **Set season** to label an existing plan, then **Add season** for a separate example or copy. Use the year planting begins. Recheck irrigation, water and cash assumptions; no balance or earnings transfer automatically. Save edits in the planner before reloading.
+- **Language:** Select **Hausa** or **English** in the header. The browser remembers the choice. The Hausa guide answers four preset budgeting questions on-device; free-form Bedrock chat is available in English. Hausa wording awaits field review.
+- **Offline use:** Open the production build online and wait for **Ready offline**. Install from the browser menu or use Share → Add to Home Screen on iPhone. Open the installed app online once before disconnecting. Reopen the planner offline, switch seasons, save a change and reload. Only the local guide is available offline. The service worker is disabled in development.
+- **Storage:** IndexedDB (`gona` → `workspaces` → `gona:farms:v2`) imports previous browser records on first use. Chat is not saved and resets when switching seasons. No analytics, trackers, accounts or server database.
+- **Backups:** Save outstanding edits, then choose **My farms → Download backup**. Keep the unencrypted JSON private. **Restore backup** validates the file (up to 10 MB) and replaces all records after confirmation. Export before clearing site data, changing devices or switching browser profiles. There is no automatic sync.
 - **Prices and costs:** compiled by `research/regional.py` into `src/regional.json`; audited cost pairs are transcribed in `src/model.ts`. [`docs/research/11-rice-and-soya-nigeria.md`](docs/research/11-rice-and-soya-nigeria.md) records sources, gaps and rejected series.
 - **Boundaries:** GRID3 Nigeria 2022 via geoBoundaries gbOpen, CC BY 4.0. The custom SVG map is for visual comparison, not surveying.
 - **Not included:** loans, default live quotes, price or yield prediction, automated agronomic advice, spraying or fertiliser recommendations. The assistant enforces the same boundaries and only explains entered inputs and compiled data. See [scope change note](docs/product/prd.md#change-note--season-assistant).
@@ -87,9 +101,9 @@ Requires **Node.js 24** and npm.
 ```sh
 npm ci
 npm run dev        # local development server
-npm test           # 19 calculation, persistence and assistant tests
+npm test           # calculation, persistence, market and assistant tests
 npm run typecheck  # generate route types and check TypeScript
-npm run build      # produce .amplify/ with the Amplify Next.js adapter
+npm run build      # produce the Next.js build in .next/
 npm run preview    # serve the built app at http://localhost:3000
 ```
 
@@ -100,12 +114,12 @@ For a production-style local build matching Amplify, run `npx @aws-amplifygen3/a
 As of **23 December 2026**, the fixed platform cost is **$0/month** on the **AWS Amplify Basic plan**, plus pay-per-token Amazon Bedrock usage for the optional assistant:
 
 - AWS lists Basic at **$0/mo** with up to 25 apps, 2 environments per app, 5 vCPU-hours of compute (shared with builds), 400 GB-hours of memory, 100 GB of data transfer and 1 million CDN requests per month. On Basic, resources pause at the allowance until the next month and AWS does not bill overages.
-- Gona has **no database, user accounts, analytics, custom domain or live price API**. Most pages are static; the Next.js adapter serves `POST /api/assistant/` as a Node.js compute route. Browser plans stay in `localStorage`; the server stores no chat or plan.
-- **Amazon Bedrock** Nova Micro (`eu.amazon.nova-micro-v1:0`, `eu-north-1`) bills per token, not per request. EU Ireland list prices checked on 23 December 2026 are **$0.00004 per 1K input tokens** and **$0.00016 per 1K output tokens**. With output capped at 300 tokens and a compact plan snapshot, a typical answer costs well under **$0.001**; a small demo/pilot budget is enough. Bedrock usage is not covered by the Amplify Basic allowance.
-- Public protections limit abuse and spend: same-origin check, 500-character question, 16,000-character body, up to six history turns, 8 requests per IP per 10 minutes and 100 per server instance per 10 minutes (in-memory, best-effort, not an account-wide quota), 300 output tokens and a 20-second timeout. If Bedrock is unconfigured, slow, empty or ungrounded, the route returns the deterministic local guide and incurs no model cost. For an open public deployment, set an AWS Budgets alert or add an account-level quota before sharing widely.
+- Gona has **no cloud database, user accounts, analytics, custom domain or live price API**. Most pages are static; the Next.js adapter serves `POST /api/assistant/` as a Node.js compute route. Browser plans stay in IndexedDB; the server stores no chat or plan.
+- **Amazon Bedrock** is metered separately. At the Stockholm Nova Micro on-demand rates checked on 23 December 2026 ($0.000038/1K input and $0.000152/1K output), 1,000 requests of 2,000 input and 300 output tokens each would cost about **$0.12** before taxes or credits. This is an example, not a spending cap or measured bill.
+- Offline and unconfigured requests skip inference. Calls can still incur charges when the result is rejected or the client times out. Budget alerts notify; they do not stop traffic.
 - If usage outgrows Basic, the **Pro plan is $20/month** with 100 vCPU-hours, 1 TB data transfer and 5 environments per app.
 
-Sources: [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) and the Amazon Bedrock pricing API/pricing page checked 23 December 2026. AWS may change prices.
+Sources: [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) and [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) checked 23 December 2026. AWS may change prices.
 
 ## Repository layout
 

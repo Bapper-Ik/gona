@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { emptyWorkspace, restoreWorkspace, savePlan, workspaceKey, legacyWorkspaceKey, type Farm, type Workspace } from '../farms'
-import { initial, storageKey, legacyStorageKey, type Season } from '../season'
+import { currentCycle, draftKey, emptyWorkspace, restoreWorkspace, saveBook, savePlan, updateCycle, validLabel, type Farm, type Workspace } from '../farms'
+import { initial, validationError, type Season } from '../season'
+import { currentSnapshot, deviceWorkspace } from '../device-store'
+import { validatePayments, type Payment } from '../expenses'
 
 export function useFarms() {
   const [workspace,setWorkspace] = useState(emptyWorkspace)
@@ -8,44 +10,65 @@ export function useFarms() {
   const [problem,setProblem] = useState('')
   const [drafts,setDrafts] = useState<Record<string,Season>>({})
   const [blocked,setBlocked] = useState(false)
-  const snapshot = useRef<string|null>(null)
+  const snapshot = useRef('')
+  const writing = useRef(false)
+  const [saving,setSaving] = useState(false)
   const {farms,current,personal} = workspace
   const farm = farms.find(f=>f.id===current)
-  const plan = drafts[current] ?? farm?.plan ?? personal
+  const book = farm?.book ?? personal
+  const cycle = currentCycle(book)
+  const key = draftKey(current,cycle.id)
+  const plan = drafts[key] ?? cycle.plan
+  const conflict = 'This workspace changed in another tab. Keep a copy of your edits and reload before saving.'
 
   useEffect(()=>{
-    try {
-      snapshot.current = localStorage.getItem(workspaceKey)
-      const saved = snapshot.current ?? localStorage.getItem(legacyWorkspaceKey)
-      const legacy = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
-      setWorkspace(restoreWorkspace(saved,legacy))
-    } catch {
+    let cancelled = false
+    deviceWorkspace().then(raw=>{
+      if (cancelled) return
+      snapshot.current = raw
+      setWorkspace(restoreWorkspace(raw,null))
+    }).catch(()=>{
+      if (cancelled) return
       setBlocked(true)
       setProblem('Saved farms could not be loaded. Storage is disabled to protect existing data.')
-    }
-    setReady(true)
+    }).finally(()=>{ if (!cancelled) setReady(true) })
+    return ()=>{cancelled=true}
   },[])
 
-  function commit(next:Workspace,clear?:string) {
-    if (!ready || blocked) return false
+  async function canExport() {
+    if (!ready || blocked || writing.current) return false
     try {
-      if (localStorage.getItem(workspaceKey)!==snapshot.current) {
-        setProblem('This workspace changed in another tab. Keep a copy of your edits and reload before saving.')
+      if (await currentSnapshot()===snapshot.current) return true
+      setProblem(conflict)
+    } catch {
+      setProblem('Saved records could not be verified. Reopen Gona before exporting.')
+    }
+    return false
+  }
+  async function commit(next:Workspace,clear:string[]=[]) {
+    if (!ready || blocked || writing.current) return false
+    writing.current = true
+    setSaving(true)
+    try {
+      const raw = JSON.stringify(next)
+      if (await deviceWorkspace({expected:snapshot.current,next:raw})!==raw) {
+        setProblem(conflict)
         return false
       }
-      const raw = JSON.stringify(next)
-      localStorage.setItem(workspaceKey,raw)
       snapshot.current = raw
     } catch {
       setProblem('Could not save to this browser. Check available space and storage permissions.')
       return false
+    } finally {
+      writing.current = false
+      setSaving(false)
     }
     setWorkspace(next)
     setProblem('')
-    if (clear!==undefined) {
+    if (clear.length) {
       setDrafts(prev=>{
         const copy = {...prev}
-        delete copy[clear]
+        for (const id of clear) if (prev[id]===drafts[id]) delete copy[id]
         return copy
       })
     }
@@ -54,24 +77,40 @@ export function useFarms() {
   function storeFarm(profile:Farm) {
     const exists = farms.some(f=>f.id===profile.id)
     const updated = exists ? farms.map(f=>f.id===profile.id?profile:f) : [...farms,profile]
-    return commit({...workspace,current:profile.id,farms:updated},profile.id)
+    return commit({...workspace,current:profile.id,farms:updated},[draftKey(profile.id,profile.book.active)])
   }
   function removeFarm(id:string) {
-    return commit({...workspace,current:current===id?'':current,farms:farms.filter(f=>f.id!==id)},id)
+    const keys = farms.find(f=>f.id===id)?.book.cycles.map(c=>draftKey(id,c.id))
+    return commit({...workspace,current:current===id?'':current,farms:farms.filter(f=>f.id!==id)},keys)
   }
   function reset() {
-    if (farm) return commit(workspace,current)
-    const ok = commit(savePlan(workspace,initial),'')
-    if (ok) {
-      try { localStorage.removeItem(storageKey); localStorage.removeItem(legacyStorageKey) }
-      catch { setProblem('Could not clear the older copy of your plan.') }
-    }
-    return ok
+    if (farm || cycle.label || drafts[key] || cycle.payments?.length) return commit(workspace,[key])
+    return commit(savePlan(workspace,initial),[key])
+  }
+  function changeSeason(label:string,mode:'label'|'copy'|'example') {
+    if (!validLabel(label) || book.cycles.some(c=>c.label===label)) return false
+    if (mode==='label') return commit(saveBook(workspace,updateCycle(book,{label})))
+    if (mode==='copy' && validationError(plan)) return false
+    const id = crypto.randomUUID()
+    const source = mode==='copy' ? plan : {...initial,state:farm?.location ?? initial.state}
+    const cycles = [...book.cycles,{id,label,plan:source}]
+    return commit(saveBook(workspace,{active:id,cycles}))
+  }
+  function deleteSeason() {
+    const cycles = book.cycles.filter(c=>c.id!==cycle.id)
+    return cycles.length>0 && commit(saveBook(workspace,{active:cycles[0].id,cycles}),[key])
   }
   return {
-    farms,farm,ready,problem,plan,drafts,storeFarm,removeFarm,reset,
-    setPlan:(value:Season)=>setDrafts(prev=>({...prev,[current]:value})),
+    farms,farm,ready,problem,plan,drafts,storeFarm,removeFarm,reset,personal,
+    book,cycle,key,changeSeason,deleteSeason,saving,blocked,workspace,canExport,
+    savePayments:(payments:Payment[])=>{
+      validatePayments(payments)
+      return commit(saveBook(workspace,updateCycle(book,{payments})))
+    },
+    restoreBackup:(next:Workspace)=>commit(next,Object.keys(drafts)),
+    switchSeason:(active:string)=>book.cycles.some(c=>c.id===active) && commit(saveBook(workspace,{...book,active})),
+    setPlan:(value:Season)=>setDrafts(prev=>({...prev,[key]:value})),
     switchFarm:(id:string)=>commit({...workspace,current:id}),
-    save:()=>commit(savePlan(workspace,plan),current)
+    save:()=>commit(savePlan(workspace,plan),[key])
   }
 }

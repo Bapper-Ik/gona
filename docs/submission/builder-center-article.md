@@ -1,62 +1,76 @@
-# Gona: before the season starts, can your cash survive the shocks?
+# Building Gona on AWS Amplify: Can a grower afford to finish the season?
 
-*Draft for AWS Builder Center — replace `[DEMO_VIDEO_URL]` with the public video URL before publishing.*
+**Category:** #commercial-potential
 
-**Designated category:** `#commercial-potential`
+In Gona’s example budget, a Nigerian grower expects to earn a cash margin of **₦291,250** on two hectares of farmland. Yet a 10% increase in production costs would leave the grower **₦120,000 short before the first sale**.
 
-**Live application:** [https://atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)  
-**Code repository:** [https://github.com/Bapper-Ik/gona](https://github.com/Bapper-Ik/gona)  
-**Demo video:** [DEMO_VIDEO_URL]
+Both figures matter when deciding what to plant. The first tells the grower what could remain after selling the harvest and paying production costs. The second tells them whether they have enough cash to reach harvest in the first place.
 
-## The problem: a good harvest can still end in a cash crunch
+I built [Gona](https://atn-season-planner.amplify.app/), named after the Hausa word for farm, to help smallholder growers and agricultural advisers in Nigeria answer both questions before committing land and money. A grower who farms in both the wet and dry seasons can keep separate budgets for the same land, comparing white maize, white cowpea, paddy rice and soya beans. That makes it possible to account for dry-season irrigation costs without changing the wet-season plan.
 
-Smallholder farmers in Nigeria make planting decisions before the season's prices, yields and costs are known. Many plan around expected harvest income, yet most of the money goes out first: land preparation, seed, fertiliser, crop protection and labour all have to be paid before anything is sold. When costs rise or prices fall, a plan that looked profitable on paper can run out of cash halfway through the season, forcing a grower to sell early, borrow at a bad rate or abandon part of the farm.
+## What a household reserve changes
 
-I built **Gona** (from the Hausa word for farm), a local-first season planner for Nigerian growers, extension workers and farm advisers comparing four crops: white maize, white cowpea, paddy rice and soya beans. A user enters available cash, a protected reserve, land size and per-hectare costs; Gona shows the break-even bag offer, compares every quarter-plot land allocation and stress-tests the plan against lower prices, lower harvests and higher costs. It also has a deterministic recommendations page, named farm profiles stored in the browser, a 36-state crop map with NAERLS 2024 reference yields and costs, a market intelligence page that compares FEWS NET maize and cowpea price moves across 16 markets and replays NAERLS rice and soya cost shocks, and an optional season assistant that explains the current plan in plain language.
+Consider the fictional farm behind those figures. The grower has ₦1.2 million available and plans to plant 1.5 hectares of white maize and half a hectare of white cowpea. At the entered costs, the plan uses the entire budget.
 
-It is deliberately not a price-forecasting app. The goal is narrower and more useful: **help someone see the cash gap before they commit land and money**, and explain what offer covers their costs.
+In the [season planner](https://atn-season-planner.amplify.app/planner/), I can test what happens if the net selling price and saleable harvest each fall by 20% while production costs rise by 10%. I can then set aside ₦100,000 for household expenses and see how much financing the farm itself requires.
 
-## The build
+| Budget item | Original plan | Stress scenario | Same stress scenario with a household reserve |
+|---|---:|---:|---:|
+| Cash available for farming | ₦1,200,000 | ₦1,200,000 | ₦1,100,000 |
+| Production costs due before sale | ₦1,200,000 | ₦1,320,000 | ₦1,320,000 |
+| Cash shortfall before sale | ₦0 | ₦120,000 | ₦220,000 |
+| Cash margin after sale | ₦291,250 | −₦365,600 | −₦365,600 |
 
-Gona is a Next.js 16 App Router app with React 19, TypeScript, Tailwind CSS v4 and shadcn/ui, hosted on AWS Amplify Gen 3 through its Next.js adapter. Most pages are static and calculations run in the browser, while one server route (`/api/assistant/`) powers the optional assistant. There are no user accounts, no database, no analytics and no live price APIs. Farm profiles and plans are saved only in that browser's `localStorage`; assistant chat lives only in the open tab and is never saved on a server.
+The last two columns illustrate a distinction that is easy to miss in a conventional budget. Protecting household cash increases the funding gap by ₦100,000, but it leaves the farm’s margin unchanged. The grower can now compare smaller maize allocations to see which ones fit the available budget and how much income each would sacrifice under the original assumptions.
 
-I installed the **aws-amplify skill** from the AWS Agent Toolkit and followed its Gen 3 getting-started, core-app, troubleshooting, deployment and AWS-integration guidance. I created the Amplify app with `aws amplifygen3 create`; the first release used a static export, then I switched `amplify.jsonc` and the app build settings to `npx @aws-amplifygen3/adapter-nextjs` publishing `.amplify/` so a Node.js route could run. For the assistant, I verified model access, created a managed Bedrock integration pinned to the EU Nova Micro inference profile (`eu.amazon.nova-micro-v1:0`, `eu-north-1`) and connected it to production and preview, letting Amplify inject the server-side region/model variables and scope the environment role. The first static deployment hit an `EMFILE` build failure; following the skill's troubleshooting notes, direct Lucide imports and bounded Rollup concurrency reduced transformed modules from 1,649 to 19, and the build passed. The skill-installation output, integration output and cloud evidence are recorded in the repository's `docs/submission/agent-toolkit-proof.md`.
+Gona also calculates the minimum buyer offer that covers each crop’s entered cash costs. In this example, white maize needs **₦38,112 per 100 kg bag**. A grower can replace the example figures with a dated buyer quote, a measured bag weight, expected saleable kilograms and local selling fees.
 
-While building, I tested the model against reference cases: four-crop land splits, itemised expense budgets, legacy single-plan saves, independent Python calculations, historical replay pairs and the zero-harvest case. Keeping the engine pure TypeScript made those checks possible in the browser, in Node tests and on the assistant server route, all from one calculation source.
+## The finding that changed the product
 
-## The “aha” moment: stop pretending we can predict the price
+My original plan was to estimate harvest prices. Before building that feature, I tested whether seasonal patterns in wholesale prices from Giwa, Nigeria, could improve on a simple benchmark: using the most recent price as the estimate four months ahead.
 
-My first instinct was to build a smarter harvest-price forecast. Instead of chasing complexity, I tested whether local price data could support one. A four-month seasonal model for Giwa had mean absolute percentage errors of **21.0% for maize and 27.5% for cowpea**, barely better than simply carrying today's price forward. Around the same time, NAERLS reported national maize production costs up 29.2% in 2025 while white-maize prices had fallen sharply. The data was telling me that a confident price promise would be the least trustworthy part of the product.
+Across 68 comparable months per crop, the seasonal model reduced the mean absolute percentage error for maize from 21.1% to 21.0%. For cowpea, the error increased from 27.1% to 27.5%. The [full analysis](https://github.com/Bapper-Ik/gona/blob/main/docs/research/08-predictive-modelling.md) covers one wholesale market, and the prices growers receive at the farm gate can differ. I found too little evidence to justify putting a forecast into a grower’s budget.
 
-So I reframed the question. Instead of “what will maize sell for?”, Gona asks: **“At what price does this crop cover my costs, and how much cash will I be short if things go wrong?”** That change made the app simpler and more honest. It also exposed a useful insight in the default example: a plan placing 1.5 hectares of maize and 0.5 hectares of cowpea spends the full ₦1.2 million budget and has a positive base margin, but a stress test with −20% price, −20% harvest and +10% costs creates a **₦120,000 shortfall**. Setting aside a ₦100,000 protected reserve raises the gap to ₦220,000. A smaller allocation to maize keeps enough cash to fit both budgets — and the recommendations page surfaces that trade-off automatically.
+That result changed the question at the centre of Gona: **What price would make this plan viable?**
 
-That is the moment I think makes Gona useful: the highest-margin plan is not necessarily the one a farmer can safely finance. Breaking even and surviving a cash shock are different questions, and they deserve to be shown side by side.
+Historical data still has a useful role. The [market intelligence page](https://atn-season-planner.amplify.app/markets/) lets growers apply past June-to-October maize and cowpea price changes from 16 markets to their own budgets. For paddy rice and soya beans, Gona offers historical production-cost comparisons where verified figures are available. I excluded milled-rice prices because they describe a different product from the paddy a grower sells.
 
-The assistant follows the same rule. Instead of letting a language model improvise farm advice, the server rebuilds the plan through the same validator and calculator and sends a deterministic snapshot to Amazon Bedrock with instructions to explain only those figures. A post-generation check compares every naira amount and percentage in the answer with the snapshot and verified notes; ungrounded, empty or failed answers fall back to a deterministic local guide. In testing, an attempt to make the assistant “guarantee” next year's Kano maize price was refused, and an answer containing an invented total was replaced by the local guide. The assistant refuses price or yield forecasts, loan schedules and agronomic prescriptions, and public protections include a 500-character question limit, 300-token output cap, 20-second timeout, same-origin check and in-memory rate limits.
+## How I built Gona on AWS Amplify
 
-## A tip for builders: use the tool's own proof
+![Gona calculates budgets in the browser. For chat, the AWS Amplify API recalculates the plan, sends a summary to Amazon Bedrock and checks the response.](../architecture/gona-architecture.png)
 
-If you are building with the AWS Agent Toolkit, save the output of `aws agent-toolkit list-installed-skills` and the skill's actual build decisions as you go. More importantly, follow the skill's Gen 3 references instead of copying older Amplify tutorials. The Gen 3 flow is concise: let `amplify.jsonc` describe the build, keep the output directory honest, and check the deployed routes. If your app only needs static pages, the static export path is simple; when you need a server route, switch to the Amplify Next.js adapter and verify both static pages and the dynamic route. For an integration, check the resource and environment connection with CLI commands, deploy before expecting runtime variables, and test the unconfigured/fallback path as well as the happy path. Write down failures such as `EMFILE` and what fixed them; future maintainers and judges can see the engineering story, not just the final URL.
+I used the AWS Amplify skill in the AWS Agent Toolkit to configure hosting, connect the GitHub repository and deploy the Next.js application on AWS Amplify Gen 3. I documented the [skill installation and deployment process](https://github.com/Bapper-Ik/gona/blob/main/docs/submission/agent-toolkit-proof.md) so other builders can follow the implementation.
 
-For Nigerian agricultural data, FEWS NET's HDX price datasets, NAERLS agricultural performance surveys and GRID3 boundaries via geoBoundaries were the resources that shaped the design. Just as valuable were the sources I rejected: milled-rice prices are not paddy prices, and unmatched market series should not be silently stitched together. Gona's research notes list those gaps openly.
+The planning engine runs in the browser. It divides the available land into four equal plots and compares every way to allocate them among the selected crops. With all four crops selected, that produces 35 possible allocations. Gona checks each against the original and stressed budgets, then ranks affordable options by their stressed cash margin. If every affordable option loses money, the application shows the loss.
 
-## What I learned and would do differently
+After the first online setup, a grower can reopen Gona without a connection, switch between wet and dry seasons, and save a revised budget. A service worker caches the application, while IndexedDB keeps the farm records on the device. A grower changing phones can export a backup and restore it on the new phone. The file contains financial details, so it needs to be kept private.
 
-I learned that local-first architecture can still be honest about its boundaries. Hosting the static pages on AWS Amplify Basic, keeping plans in browser-only storage and keeping the calculation engine deterministic removes the database and account risk, and the app still works on a phone during a farm visit. The assistant adds one narrow server route, and it earns that complexity by being strictly grounded, rate-limited and optional. The important lesson was to keep the model on a short leash: the deterministic calculator owns the numbers, and the model only explains them.
+The distinction between a budget and a payment matters once planting starts. Suppose a grower budgets ₦50,000 per hectare for maize seed. On 1.5 hectares that is ₦75,000. If the grower pays ₦90,000, the expense page shows ₦15,000 over the seed budget. Adding the payment to the planned cost would count the same seed twice. Instead, Gona shows the two amounts side by side, including in the PDF an adviser can download in English or Hausa.
 
-What I would do differently: I would start the user-validation sessions earlier and run a paper prototype with growers before building the full itemised expense editor. The current budgets are fictional examples drawn from research averages, not observed farm records. The seven-day schedule includes a field validation script, but real interviews have not yet been completed and Gona does not claim measured income gains. A second change would be to add a small end-to-end browser test to the repository from day one, alongside the model tests.
+The optional season assistant uses a single server route, which I added through the Amplify Next.js adapter. That route runs the same TypeScript calculations as the browser and sends a summary to Amazon Nova Micro through Amazon Bedrock. Offline, a rule-based guide explains the figures directly on the device.
 
-If I had another week, I would run those interviews, check whether growers actually understand the break-even and gap outputs, and add more verified local cost pairs. The calculation model is ready for better inputs; the priority now is learning whether the outputs change real planting decisions.
+One test showed why that separation matters. The model quoted the correct break-even price but gave an incorrect explanation of the arithmetic. I now supply the calculated figures directly and check recognised naira amounts and percentages against the plan and reference notes. If a figure fails that check, a local guide answers instead. The check cannot tell whether a valid figure belongs to the right crop, so growers can compare the explanation with the planner.
 
-## What it costs to run
+**A practical tip for builders:** Test the calculation and the explanation separately. I checked Gona’s allocation results against an independent Python calculation. For the assistant, I also tested what happened when the model was unavailable or a user asked for a guaranteed future price. A test that checked only the final number would have missed the faulty explanation.
 
-Gona's fixed platform cost is **$0/month** on the **AWS Amplify Basic plan** as of 23 December 2026. AWS lists Basic at $0/month with up to 25 apps, two environments per app, 5 vCPU-hours of compute (shared with builds), 400 GB-hours of memory, 100 GB of data transfer and one million CDN requests per month. On Basic, resources pause at the allowance until the next month and AWS does not charge overages. Gona has no database, authentication, analytics, custom domain or live price API; most pages are static, and the Next.js adapter serves one Node.js route for the optional assistant.
+## Operating costs
 
-The assistant adds a **metered Amazon Bedrock cost**, which I disclose directly: Nova Micro EU Ireland list prices checked on 23 December 2026 are $0.00004 per 1,000 input tokens and $0.00016 per 1,000 output tokens. With output capped at 300 tokens and a compact plan snapshot, a typical answer costs well under $0.001. Same-origin checks, body and history caps, per-connection and per-instance rate limits, a 20-second timeout and automatic local fallback keep spend bounded and avoid model calls when Bedrock is unavailable or an answer fails grounding. The in-memory limits are best-effort per instance rather than an account-wide quota, so for a wider public launch I would add an AWS Budgets alert. If usage outgrows Basic, the optional Pro plan is $20/month. Pricing source: [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) and Amazon Bedrock pricing checked 23 December 2026.
+AWS Amplify Basic costs **$0 per month within its included allowances**. The planner requires no hosted database. Amazon Bedrock bills separately for the optional assistant.
 
-## Links
+At the Stockholm Nova Micro rates I checked on 23 December 2026, a workload of 1,000 questions averaging 2,000 input tokens and 300 output tokens each would cost approximately **$0.12** before taxes or credits. This is a usage estimate. Actual charges depend on request volume and token counts, including generated responses that Gona later rejects. See [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) and [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/).
 
-- **Live app:** [https://atn-season-planner.amplify.app](https://atn-season-planner.amplify.app)
-- **GitHub repo:** [https://github.com/Bapper-Ik/gona](https://github.com/Bapper-Ik/gona)
-- **Demo video:** [DEMO_VIDEO_URL]
-- **Agent Toolkit proof:** [https://github.com/Bapper-Ik/gona/blob/main/docs/submission/agent-toolkit-proof.md](https://github.com/Bapper-Ik/gona/blob/main/docs/submission/agent-toolkit-proof.md)
+## The commercial opportunity and the next test
+
+The first customers I would approach are agricultural cooperatives that help members prepare seasonal budgets. An adviser could enter local quotes during a farm visit, compare alternative planting plans and leave the grower with a printed budget showing the minimum acceptable offer and the cash required before sale.
+
+If I were starting again, I would test a paper version of that budget with growers before building the expense editor. I have verified the calculations, but I have yet to establish whether the presentation helps people make better decisions in the field.
+
+For a pilot, I would compare the time advisers spend preparing budgets with and without Gona. I would then ask each grower to identify the break-even offer, explain the funding gap and describe what changes when they protect household cash. Those results would help me assess whether a cooperative would pay for the service and which parts of the planner need further work.
+
+The most important question for that pilot is one a grower should be able to answer before buying seed: **If costs rise, can I still finish the season without spending the money my household needs?**
+
+## Project links
+
+- [Try Gona on AWS Amplify](https://atn-season-planner.amplify.app/)
+- [Explore the source code and research on GitHub](https://github.com/Bapper-Ik/gona)
+- [Watch the application demo](DEMO_VIDEO_URL)
